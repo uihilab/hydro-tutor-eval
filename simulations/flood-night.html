@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flood Night</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .best {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .control-label span:last-child { color: var(--on-surface-variant); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    input[type="range"]:disabled { cursor: not-allowed; opacity: 0.5; }
+
+    .button-group { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    button.btn {
+      background: var(--surface-dim);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, opacity 0.2s;
+    }
+    button.btn:hover { background: #e2e8f0; }
+    button.btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.btn.primary:hover { background: #0369a1; }
+    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .hint { flex: 1; min-width: 240px; font-size: 0.8rem; color: var(--on-surface-variant); line-height: 1.4; }
+    canvas:focus { outline: none; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">Flood Night</div>
+      <div class="best" id="bestVal"></div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Night</span>
+        <span class="hud-value" id="hudNight">1 / 3</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">River</span>
+        <span class="hud-value" id="hudStage">15.0 ft</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Crest Forecast</span>
+        <span class="hud-value" id="hudForecast">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">People Safe</span>
+        <span class="hud-value" id="hudPeople">—</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas" tabindex="0"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="hint">Click or tap to walk · click the sandbag pile, the levee, houses, pumps or the floodway lever to use them · WASD / arrows + Space also work</div>
+      <div class="button-group">
+        <button id="goBtn" class="btn primary">Start Night 1</button>
+        <button id="newBtn" class="btn">New Game</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ==========================================
+    // THE FLOOD: a real return period, a real rating curve, a flood hydrograph
+    // ==========================================
+    // Annual peak flows follow a Gumbel (EV1) distribution; stage from a power-law rating curve.
+    const GUMBEL_U = 20000, GUMBEL_A = 6000;                       // cfs
+    const stageOf = (q) => 2.2 * Math.pow(q / 1000, 0.62);         // ft
+    const flowForT = (T) => GUMBEL_U - GUMBEL_A * Math.log(-Math.log(1 - 1 / T));
+    const BASE_STAGE = 15;
+    const NIGHT_S = 100, CREST_S = 58;                              // seconds
+    // Each night is a bigger flood: return-period ranges, drawn log-uniformly
+    const NIGHT_T = [[10, 40], [40, 150], [150, 400]];
+    const FLOODWAY_DROP = 1.5;                                      // ft the floodway takes off the river
+
+    // ==========================================
+    // THE TOWN: ground elevation on a grid; water spreads downhill cell to cell
+    // ==========================================
+    const CELL = 20, TOWN_X0 = 200, FARM_Y1 = 80;
+    const COLS = (V_WIDTH - TOWN_X0) / CELL, ROWS = Math.floor(V_HEIGHT / CELL);
+    const LEVEE_X = 178, LEVEE_W = 20;
+    const SEGS = 12, SEG_Y0 = FARM_Y1, SEG_H = (ROWS * CELL - FARM_Y1) / SEGS;
+    const BAG_FT = 0.5, MAX_BAGS = 6;
+    const E = new Float32Array(COLS * ROWS), W = new Float32Array(COLS * ROWS);
+    const idx = (c, r) => r * COLS + c;
+    const cx = (c) => TOWN_X0 + c * CELL + CELL / 2, cy = (r) => r * CELL + CELL / 2;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const x = cx(c), y = cy(r);
+      let e = 18.6 + 8 * Math.pow((x - TOWN_X0) / 800, 1.4);                           // rising inland
+      e -= 2.3 * Math.exp(-((x - 430) ** 2) / (2 * 110 ** 2) - ((y - 420) ** 2) / (2 * 95 ** 2));  // a low hollow
+      e += 0.3 * Math.sin(x / 37) + 0.25 * Math.sin(y / 29 + x / 61);
+      e += 3 * Math.exp(-((x - 905) ** 2 + (y - 110) ** 2) / (2 * 90 ** 2));           // the hill with the school
+      E[idx(c, r)] = y < FARM_Y1 ? 99 : e;                                               // farm band is behind its own berm
+    }
+    const groundAt = (x, y) => { const c = Math.floor((x - TOWN_X0) / CELL), r = Math.floor(y / CELL); return c >= 0 && c < COLS && r >= 0 && r < ROWS ? E[idx(c, r)] : 0; };
+    const depthAt = (x, y) => { const c = Math.floor((x - TOWN_X0) / CELL), r = Math.floor(y / CELL); return c >= 0 && c < COLS && r >= 0 && r < ROWS ? W[idx(c, r)] : 0; };
+
+    const HOUSE_SPOTS = [[262, 170], [345, 250], [268, 345], [372, 432], [446, 352], [480, 478], [300, 500], [570, 285], [632, 430], [712, 200], [770, 380], [850, 505]];
+    const PILE = { x: 330, y: 578 };
+    const PUMPS_AT = [[398, 458], [468, 392]];
+    const LEVER = { x: 222, y: 100 };
+    const SHELTER = { x: 905, y: 108 };
+    const OVERTOP_C = 4;          // cell-ft per second per ft^1.5 of overtopping (weir-like)
+    const RAIN_FT_S = 0.0012;     // rain ponding on the town
+    const PUMP_FT_S = 0.35;
+    const HOUSE_FLOOD_FT = 0.6;
+
+    // ==========================================
+    // GAME STATE
+    // ==========================================
+    let G, N;       // G: whole game, N: current night
+    function newGame() {
+      G = { night: 0, total: 0, results: [], phase: 'brief' };
+      setupNight();
+      syncButtons(); updateHUD();
+      document.getElementById('bestVal').textContent = bestText();
+    }
+    function randn() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+    function setupNight() {
+      const [t0, t1] = NIGHT_T[G.night];
+      const T = Math.exp(Math.log(t0) + Math.random() * (Math.log(t1) - Math.log(t0)));
+      const crest = stageOf(flowForT(T));
+      W.fill(0);
+      const segs = [];
+      const low = new Set();
+      while (low.size < 3) low.add(Math.floor(Math.random() * SEGS));
+      for (let s = 0; s < SEGS; s++) segs.push({ base: low.has(s) ? 21.8 + Math.random() * 0.7 : 23.4 + Math.random() * 0.5, bags: 0, over: 0 });
+      N = {
+        T, crest, t: 0, stage: BASE_STAGE, prevStage: BASE_STAGE, segs,
+        forecast: crest + randn() * 1.2, sigma: 2, nextFc: 8,
+        floodway: false, drop: 0,
+        pumps: PUMPS_AT.map(([x, y]) => ({ x, y, on: false })),
+        houses: HOUSE_SPOTS.map(([x, y]) => ({ x, y, people: 2 + Math.floor(Math.random() * 4), evac: false, flooded: false })),
+        walkers: [],
+        player: { x: 360, y: 560, carrying: false, target: null, act: null, face: 1 },
+        rain: [], splash: [],
+      };
+    }
+    const crestOf = (s) => s.base + s.bags * BAG_FT;
+
+    // ==========================================
+    // INPUT: click/tap to walk or act; keyboard to move, Space to act
+    // ==========================================
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'w', 'a', 's', 'd', 'e'].includes(k)) {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        e.preventDefault();
+      }
+      keys[k] = true;
+      if ((k === ' ' || k === 'e') && G.phase === 'run') { const o = nearestObject(); if (o) startAction(o); }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+    function toVirtual(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / r.width * V_WIDTH, y: (e.clientY - r.top) / r.height * V_HEIGHT };
+    }
+    canvas.addEventListener('pointerdown', (e) => {
+      if (G.phase !== 'run') return;
+      canvas.focus();
+      const p = toVirtual(e);
+      const o = objectAt(p.x, p.y);
+      const P = N.player;
+      if (o) P.target = { x: o.sx, y: o.sy, obj: o };
+      else P.target = { x: Math.max(LEVEE_X + LEVEE_W + 10, p.x), y: p.y, obj: null };
+      P.act = null;
+    });
+
+    // Objects the player can use, with where to stand
+    function objects() {
+      const list = [{ kind: 'pile', x: PILE.x, y: PILE.y, sx: PILE.x, sy: PILE.y - 26, r: 30 }];
+      N.segs.forEach((s, i) => { const y = SEG_Y0 + (i + 0.5) * SEG_H; list.push({ kind: 'levee', i, x: LEVEE_X + LEVEE_W / 2, y, sx: LEVEE_X + LEVEE_W + 16, sy: y, r: SEG_H / 2 }); });
+      N.houses.forEach((h, i) => list.push({ kind: 'house', i, x: h.x, y: h.y, sx: h.x, sy: h.y + 24, r: 22 }));
+      N.pumps.forEach((p, i) => list.push({ kind: 'pump', i, x: p.x, y: p.y, sx: p.x + 22, sy: p.y, r: 16 }));
+      list.push({ kind: 'lever', x: LEVER.x, y: LEVER.y, sx: LEVER.x + 18, sy: LEVER.y + 16, r: 18 });
+      return list;
+    }
+    function usable(o) {
+      const P = N.player;
+      if (o.kind === 'pile') return !P.carrying;
+      if (o.kind === 'levee') return P.carrying && N.segs[o.i].bags < MAX_BAGS;
+      if (o.kind === 'house') return !N.houses[o.i].evac;
+      if (o.kind === 'pump') return !N.pumps[o.i].on;
+      if (o.kind === 'lever') return !N.floodway;
+      return false;
+    }
+    function objectAt(x, y) {
+      let best = null, bd = Infinity;
+      for (const o of objects()) {
+        const d = o.kind === 'levee' ? (Math.abs(x - o.x) < 26 && Math.abs(y - o.y) < o.r ? 0 : Infinity) : Math.hypot(x - o.x, y - o.y);
+        if (d < o.r && d < bd) { best = o; bd = d; }
+      }
+      return best;
+    }
+    function nearestObject() {
+      const P = N.player;
+      let best = null, bd = 46;
+      for (const o of objects()) {
+        if (!usable(o)) continue;
+        const d = Math.hypot(P.x - o.sx, P.y - o.sy);
+        if (d < bd) { best = o; bd = d; }
+      }
+      return best;
+    }
+    const ACTION_S = { pile: 0.35, levee: 0.5, house: 0.9, pump: 0.6, lever: 1.0 };
+    function startAction(o) {
+      if (!usable(o)) return;
+      N.player.act = { obj: o, t: 0, dur: ACTION_S[o.kind] };
+      N.player.target = null;
+    }
+    function finishAction(o) {
+      const P = N.player;
+      if (o.kind === 'pile') P.carrying = true;
+      else if (o.kind === 'levee') { N.segs[o.i].bags++; P.carrying = false; }
+      else if (o.kind === 'house') {
+        const h = N.houses[o.i];
+        h.evac = true;
+        for (let k = 0; k < h.people; k++) N.walkers.push({ x: h.x + (k - h.people / 2) * 5, y: h.y + 12, d: k * 0.25 });
+      }
+      else if (o.kind === 'pump') N.pumps[o.i].on = true;
+      else if (o.kind === 'lever') N.floodway = true;
+      updateHUD();
+    }
+
+    // ==========================================
+    // SIMULATION
+    // ==========================================
+    function stepNight(dt) {
+      N.t += dt;
+      // River hydrograph (gamma shape peaking at CREST_S), minus the floodway once it is open
+      const x = N.t / CREST_S;
+      if (N.floodway) N.drop = Math.min(FLOODWAY_DROP, N.drop + dt * FLOODWAY_DROP / 6);
+      N.prevStage = N.stage;
+      N.stage = BASE_STAGE + (N.crest - BASE_STAGE) * x * x * Math.exp(2 * (1 - x)) - N.drop;
+      // Forecast sharpens as the crest approaches
+      N.sigma = N.t < CREST_S ? Math.max(0.3, 2 * (1 - N.t / CREST_S)) : 0;
+      if (N.t >= N.nextFc) { N.forecast = N.crest - N.drop + randn() * N.sigma * 0.5; N.nextFc += 8; }
+
+      // Overtopping: weir flow over every segment the river is higher than
+      N.segs.forEach((s, i) => {
+        const over = N.stage - crestOf(s);
+        s.over = over;
+        if (over <= 0) return;
+        const q = OVERTOP_C * Math.pow(over, 1.5) * dt;
+        const r0 = Math.floor((SEG_Y0 + i * SEG_H) / CELL), r1 = Math.min(ROWS - 1, Math.floor((SEG_Y0 + (i + 1) * SEG_H - 1) / CELL));
+        for (let r = r0; r <= r1; r++) W[idx(0, r)] += q / (r1 - r0 + 1);
+      });
+      // Rain ponds everywhere; pumps drain their cell
+      for (let k = 0; k < W.length; k++) if (E[k] < 50) W[k] += RAIN_FT_S * dt;
+      for (const p of N.pumps) if (p.on) {
+        const c = Math.floor((p.x - TOWN_X0) / CELL), r = Math.floor(p.y / CELL);
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {     // a storm-drain inlet draws from around it
+          const cc = c + dc, rr = r + dr;
+          if (cc < 0 || cc >= COLS || rr < 0 || rr >= ROWS) continue;
+          const k = idx(cc, rr);
+          W[k] = Math.max(0, W[k] - PUMP_FT_S * dt);
+        }
+      }
+      // Water flows to lower neighbours (head = ground + depth)
+      const SUB = 4, K = 30 * dt / SUB;
+      for (let s = 0; s < SUB; s++) {
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+          const a = idx(c, r);
+          if (E[a] > 50) continue;
+          for (const [dc, dr] of [[1, 0], [0, 1]]) {
+            const cc = c + dc, rr = r + dr;
+            if (cc >= COLS || rr >= ROWS) continue;
+            const b = idx(cc, rr);
+            if (E[b] > 50) continue;
+            const dh = (E[a] + W[a]) - (E[b] + W[b]);
+            let f = Math.min(0.25, K) * dh;
+            f = f > 0 ? Math.min(f, W[a] * 0.25) : Math.max(f, -W[b] * 0.25);
+            W[a] -= f; W[b] += f;
+          }
+        }
+      }
+      for (const h of N.houses) if (!h.flooded && depthAt(h.x, h.y) > HOUSE_FLOOD_FT) { h.flooded = true; N.splash.push({ x: h.x, y: h.y, t: 0 }); }
+
+      // Player
+      const P = N.player;
+      let vx = 0, vy = 0;
+      if (keys['arrowleft'] || keys['a']) vx -= 1;
+      if (keys['arrowright'] || keys['d']) vx += 1;
+      if (keys['arrowup'] || keys['w']) vy -= 1;
+      if (keys['arrowdown'] || keys['s']) vy += 1;
+      if (vx || vy) { P.target = null; P.act = null; }
+      else if (P.target) {
+        const dx = P.target.x - P.x, dy = P.target.y - P.y, d = Math.hypot(dx, dy);
+        if (d < 4) { if (P.target.obj) startAction(P.target.obj); P.target = null; }
+        else { vx = dx / d; vy = dy / d; }
+      }
+      const wade = Math.min(0.55, depthAt(P.x, P.y) * 0.3);
+      const speed = (P.carrying ? 150 : 200) * (1 - wade);
+      const n = Math.hypot(vx, vy) || 1;
+      if (vx || vy) { P.x += vx / n * speed * dt; P.y += vy / n * speed * dt; if (vx) P.face = Math.sign(vx); }
+      P.x = Math.max(LEVEE_X + LEVEE_W + 8, Math.min(V_WIDTH - 10, P.x));
+      P.y = Math.max(12, Math.min(V_HEIGHT - 10, P.y));
+      if (P.act) {
+        if (Math.hypot(P.x - P.act.obj.sx, P.y - P.act.obj.sy) > 50) P.act = null;
+        else { P.act.t += dt; if (P.act.t >= P.act.dur) { const o = P.act.obj; P.act = null; finishAction(o); } }
+      }
+      // Evacuated families walk up to the school on the hill
+      for (const w of N.walkers) {
+        if (w.d > 0) { w.d -= dt; continue; }
+        const dx = SHELTER.x - w.x, dy = SHELTER.y + 20 - w.y, d = Math.hypot(dx, dy);
+        if (d > 6) { w.x += dx / d * 70 * dt; w.y += dy / d * 70 * dt; } else w.done = true;
+      }
+      if (N.t >= NIGHT_S) endNight();
+    }
+
+    function nightScore() {
+      let safe = 0, stranded = 0, dry = 0, disrupted = 0, people = 0;
+      for (const h of N.houses) {
+        people += h.people;
+        if (!h.flooded) dry++;
+        if (h.evac) { safe += h.people; if (!h.flooded) disrupted += h.people; }
+        else if (h.flooded) stranded += h.people;
+        else safe += h.people;
+      }
+      // people safe + houses kept dry, minus stranded people, needless evacuations and flooded farms
+      const pts = 10 * safe + 30 * dry - 25 * stranded - 3 * disrupted - (N.floodway ? 60 : 0);
+      const max = 10 * people + 30 * N.houses.length;
+      return { pts: Math.max(0, pts), max, safe, stranded, dry, people, disrupted };
+    }
+    const starsOf = (f) => f >= 0.9 ? 3 : f >= 0.72 ? 2 : f >= 0.5 ? 1 : 0;
+    function endNight() {
+      const s = nightScore();
+      s.stars = starsOf(s.pts / s.max);
+      s.T = N.T; s.crest = N.crest; s.lowest = Math.min(...N.segs.map(crestOf)); s.floodway = N.floodway;
+      G.results.push(s);
+      G.total += s.pts;
+      G.phase = G.night >= NIGHT_T.length - 1 ? 'over' : 'result';
+      if (G.phase === 'over') {
+        try {
+          const prev = JSON.parse(localStorage.getItem('flood-night-best') || 'null');
+          if (!prev || G.total > prev) localStorage.setItem('flood-night-best', JSON.stringify(G.total));
+        } catch (e) { /* storage unavailable */ }
+        document.getElementById('bestVal').textContent = bestText();
+      }
+      syncButtons(); updateHUD();
+    }
+    function bestText() {
+      try { const b = JSON.parse(localStorage.getItem('flood-night-best') || 'null'); if (b) return `Best: ${b} pts`; } catch (e) { /* ignore */ }
+      return '';
+    }
+
+    // ==========================================
+    // HUD & BUTTONS
+    // ==========================================
+    const goBtn = document.getElementById('goBtn');
+    function syncButtons() {
+      goBtn.disabled = G.phase === 'run';
+      goBtn.textContent = G.phase === 'brief' ? `Start Night ${G.night + 1}` : G.phase === 'run' ? `Night ${G.night + 1}…` : G.phase === 'result' ? `Next Night` : 'Play Again';
+    }
+    goBtn.addEventListener('click', () => {
+      if (G.phase === 'brief') { G.phase = 'run'; canvas.focus(); }
+      else if (G.phase === 'result') { G.night++; setupNight(); G.phase = 'run'; canvas.focus(); }
+      else if (G.phase === 'over') { newGame(); return; }
+      syncButtons(); updateHUD();
+    });
+    document.getElementById('newBtn').addEventListener('click', newGame);
+
+    function updateHUD() {
+      document.getElementById('hudNight').textContent = `${G.night + 1} / ${NIGHT_T.length}`;
+      const st = document.getElementById('hudStage');
+      const rising = N.stage > N.prevStage + 1e-4;
+      st.textContent = `${N.stage.toFixed(1)} ft ${G.phase === 'run' ? (rising ? '▲' : '▼') : ''}`;
+      const low = Math.min(...N.segs.map(crestOf));
+      st.style.color = N.stage > low ? 'var(--error)' : N.stage > low - 1 ? 'var(--chart-3)' : 'var(--chart-1)';
+      const fc = document.getElementById('hudForecast');
+      if (G.phase === 'brief') fc.textContent = `${N.forecast.toFixed(1)} ± 2.0 ft`;
+      else if (N.sigma > 0) fc.textContent = `${N.forecast.toFixed(1)} ± ${N.sigma.toFixed(1)} ft`;
+      else fc.textContent = `crested ${(N.crest - N.drop).toFixed(1)} ft`;
+      let safe = 0, total = 0;
+      for (const h of N.houses) { total += h.people; if (h.evac || !h.flooded) safe += h.people; }
+      const pp = document.getElementById('hudPeople');
+      pp.textContent = `${safe} / ${total}`;
+      pp.style.color = safe < total ? 'var(--error)' : 'var(--success)';
+    }
+
+    // ==========================================
+    // DRAWING
+    // ==========================================
+    // Static ground, rendered once
+    const groundCanvas = document.createElement('canvas');
+    groundCanvas.width = V_WIDTH; groundCanvas.height = V_HEIGHT;
+    (function drawGround() {
+      const g = groundCanvas.getContext('2d');
+      // terrain: one pixel per cell, stretched smoothly (low ground darker green)
+      const lo = document.createElement('canvas');
+      lo.width = COLS; lo.height = ROWS;
+      const lg = lo.getContext('2d'), img = lg.createImageData(COLS, ROWS);
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        const e = E[idx(c, r)] > 50 ? E[idx(c, Math.min(ROWS - 1, r + 4))] : E[idx(c, r)];
+        const f = Math.max(0, Math.min(1, (e - 16) / 13));
+        const k = 4 * idx(c, r);
+        img.data[k] = 70 + 90 * f; img.data[k + 1] = 118 + 72 * f; img.data[k + 2] = 58 + 42 * f; img.data[k + 3] = 255;
+      }
+      lg.putImageData(img, 0, 0);
+      g.imageSmoothingEnabled = true;
+      g.drawImage(lo, TOWN_X0 - CELL / 2, -CELL / 2, (COLS + 1) * CELL, (ROWS + 1) * CELL);
+      // streets
+      g.strokeStyle = 'rgba(203, 213, 225, 0.8)'; g.lineWidth = 7;
+      for (const y of [215, 395, 545]) { g.beginPath(); g.moveTo(TOWN_X0, y); g.lineTo(V_WIDTH, y); g.stroke(); }
+      for (const x of [300, 520, 690, 820]) { g.beginPath(); g.moveTo(x, FARM_Y1); g.lineTo(x, V_HEIGHT); g.stroke(); }
+      // farm fields (the floodway) behind their berm
+      for (let i = 0; i < 6; i++) {
+        g.fillStyle = ['#c9a55a', '#b7c96a', '#d6b36a'][i % 3];
+        g.fillRect(TOWN_X0 + 6 + i * 132, 6, 124, FARM_Y1 - 16);
+        g.strokeStyle = 'rgba(120, 80, 30, 0.25)'; g.lineWidth = 2;
+        for (let y = 12; y < FARM_Y1 - 12; y += 8) { g.beginPath(); g.moveTo(TOWN_X0 + 10 + i * 132, y); g.lineTo(TOWN_X0 + 126 + i * 132, y); g.stroke(); }
+      }
+      g.fillStyle = '#6b8f47'; g.fillRect(TOWN_X0, FARM_Y1 - 8, V_WIDTH - TOWN_X0, 8);
+    })();
+
+    const waterLo = document.createElement('canvas');
+    waterLo.width = COLS; waterLo.height = ROWS;
+    const waterImg = waterLo.getContext('2d').createImageData(COLS, ROWS);
+
+    function roundRectPath(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+    function drawHouse(h) {
+      const x = h.x, y = h.y;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.18)'; ctx.fillRect(x - 15, y - 9, 32, 26);
+      ctx.fillStyle = h.flooded ? '#94a3b8' : '#f8fafc'; ctx.fillRect(x - 16, y - 12, 32, 24);
+      ctx.fillStyle = h.flooded ? '#64748b' : '#dc2626';
+      ctx.beginPath(); ctx.moveTo(x - 19, y - 10); ctx.lineTo(x, y - 24); ctx.lineTo(x + 19, y - 10); ctx.closePath(); ctx.fill();
+      // family: dots in the window, or an open door once they have left
+      if (!h.evac) {
+        ctx.fillStyle = '#fbbf24';
+        for (let k = 0; k < h.people; k++) { ctx.beginPath(); ctx.arc(x - 9 + k * 5, y - 2, 1.8, 0, Math.PI * 2); ctx.fill(); }
+      } else { ctx.fillStyle = '#334155'; ctx.fillRect(x - 3, y + 2, 6, 10); }
+    }
+
+    let lastTime = null, t = 0;
+    function loop() {
+      const now = performance.now();
+      const dt = lastTime === null ? 0 : Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      t += dt;
+      if (G.phase === 'run') { stepNight(dt); if (Math.floor(t * 10) !== Math.floor((t - dt) * 10)) updateHUD(); }
+      const running = G.phase === 'run';
+
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // River
+      const rs = Math.max(0, Math.min(1, (N.stage - BASE_STAGE) / 12));
+      ctx.fillStyle = `rgb(${Math.round(56 + 70 * rs)}, ${Math.round(140 - 20 * rs)}, ${Math.round(200 - 90 * rs)})`;
+      ctx.fillRect(0, 0, LEVEE_X, V_HEIGHT);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)'; ctx.lineWidth = 2;
+      const flow = 60 + 160 * rs;
+      for (let i = 0; i < 22; i++) {
+        const x = 14 + (i * 37) % (LEVEE_X - 30), y = ((i * 97 + t * flow) % (V_HEIGHT + 40)) - 20;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 16 + 10 * rs); ctx.stroke();
+      }
+      // Town ground and floodwater
+      ctx.drawImage(groundCanvas, 0, 0);
+      if (N.floodway || N.drop > 0) {
+        ctx.fillStyle = `rgba(59, 130, 246, ${0.7 * Math.min(1, N.drop / FLOODWAY_DROP)})`;
+        ctx.fillRect(TOWN_X0, 0, V_WIDTH - TOWN_X0, FARM_Y1 - 8);
+      }
+      // floodwater: one pixel per cell, stretched smoothly so it spreads in soft shapes
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        const w = W[idx(c, r)], k = 4 * idx(c, r);
+        waterImg.data[k] = 37 + 30 * Math.max(0, 1 - w); waterImg.data[k + 1] = 99 + 40 * Math.max(0, 1 - w); waterImg.data[k + 2] = 235;
+        waterImg.data[k + 3] = w < 0.06 ? 0 : 255 * Math.min(0.88, 0.3 + w * 0.35);
+      }
+      waterLo.getContext('2d').putImageData(waterImg, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(waterLo, TOWN_X0 - CELL / 2, -CELL / 2, (COLS + 1) * CELL, (ROWS + 1) * CELL);
+
+      // Levee segments, coloured by freeboard; sandbags on top
+      N.segs.forEach((s, i) => {
+        const y = SEG_Y0 + i * SEG_H, fb = crestOf(s) - N.stage;
+        ctx.fillStyle = fb < 0 ? '#ef4444' : fb < 1 ? '#f59e0b' : '#65a30d';
+        ctx.fillRect(LEVEE_X, y + 1, LEVEE_W, SEG_H - 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.15)'; ctx.fillRect(LEVEE_X, y + 1, 4, SEG_H - 2);
+        for (let b = 0; b < s.bags; b++) {
+          ctx.fillStyle = '#d6b36a'; ctx.strokeStyle = '#92702a'; ctx.lineWidth = 1;
+          const bx = LEVEE_X + 2 + (b % 2) * 9, by = y + 6 + Math.floor(b / 2) * 11;
+          roundRectPath(bx, by, 8, 9, 2); ctx.fill(); ctx.stroke();
+        }
+        if (fb < 0 && running) {       // water pouring over
+          ctx.fillStyle = 'rgba(147, 197, 253, 0.9)';
+          for (let k = 0; k < 4; k++) { const yy = y + 4 + ((k * 13 + t * 60) % (SEG_H - 8)); ctx.fillRect(LEVEE_X + LEVEE_W, yy, 8 + 6 * Math.sin(t * 9 + k), 3); }
+        }
+      });
+      // River gauge: stage, the lowest crest and the forecast band
+      const gy = (ft) => 470 - (ft - 14) / 16 * 360;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)'; roundRectPath(22, 96, 44, 390, 8); ctx.fill();
+      if (N.sigma > 0 || G.phase === 'brief') {
+        const sg = G.phase === 'brief' ? 2 : N.sigma;
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.3)';
+        ctx.fillRect(28, gy(N.forecast + sg), 32, gy(N.forecast - sg) - gy(N.forecast + sg));
+      }
+      ctx.fillStyle = '#0284c7'; ctx.fillRect(36, gy(N.stage), 16, 470 - gy(N.stage));
+      const low = Math.min(...N.segs.map(crestOf));
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(26, gy(low)); ctx.lineTo(62, gy(low)); ctx.stroke();
+      ctx.fillStyle = '#334155'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+      for (let f = 15; f <= 29; f += 2) ctx.fillText(`${f}`, 44, gy(f) + 3);
+
+      // Sandbag pile, pumps, lever, school
+      ctx.fillStyle = '#92702a';
+      for (let k = 0; k < 9; k++) { ctx.fillStyle = k % 2 ? '#d6b36a' : '#c9a55a'; roundRectPath(PILE.x - 22 + (k % 4) * 11 + (Math.floor(k / 4) * 5), PILE.y - 8 - Math.floor(k / 4) * 8, 12, 9, 2); ctx.fill(); }
+      for (const p of N.pumps) {
+        ctx.fillStyle = '#334155'; roundRectPath(p.x - 11, p.y - 9, 22, 18, 4); ctx.fill();
+        ctx.fillStyle = p.on ? '#22c55e' : '#ef4444'; ctx.beginPath(); ctx.arc(p.x + 6, p.y - 3, 3, 0, Math.PI * 2); ctx.fill();
+        if (p.on) { ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x - 3, p.y + 2, 5, t * 8, t * 8 + 4); ctx.stroke(); }
+      }
+      ctx.fillStyle = '#78350f'; ctx.fillRect(LEVER.x - 3, LEVER.y - 4, 6, 16);
+      ctx.strokeStyle = N.floodway ? '#22c55e' : '#ef4444'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(LEVER.x, LEVER.y + 2); ctx.lineTo(LEVER.x + (N.floodway ? 12 : -12), LEVER.y - 14); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(SHELTER.x - 34, SHELTER.y - 18, 68, 38);
+      ctx.fillStyle = '#1d4ed8'; ctx.fillRect(SHELTER.x - 38, SHELTER.y - 24, 76, 8);
+      ctx.fillStyle = '#fbbf24'; for (let k = 0; k < 4; k++) ctx.fillRect(SHELTER.x - 26 + k * 15, SHELTER.y - 6, 8, 8);
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(SHELTER.x + 30, SHELTER.y - 24); ctx.lineTo(SHELTER.x + 30, SHELTER.y - 48); ctx.stroke();
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(SHELTER.x + 30, SHELTER.y - 48, 14, 9);
+
+      for (const h of N.houses) drawHouse(h);
+      for (const s of N.splash) { s.t += dt; ctx.strokeStyle = `rgba(239, 68, 68, ${1 - s.t})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y, 14 + 30 * s.t, 0, Math.PI * 2); ctx.stroke(); }
+      N.splash = N.splash.filter((s) => s.t < 1);
+      ctx.fillStyle = '#fbbf24';
+      for (const w of N.walkers) if (!w.done) { ctx.beginPath(); ctx.arc(w.x, w.y, 3, 0, Math.PI * 2); ctx.fill(); }
+
+      // Highlight what the player can use nearby / is heading to
+      const P = N.player;
+      if (running) {
+        const near = P.target && P.target.obj ? P.target.obj : nearestObject();
+        if (near && usable(near)) {
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.95)'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]);
+          if (near.kind === 'levee') ctx.strokeRect(LEVEE_X - 3, near.y - SEG_H / 2 + 1, LEVEE_W + 6, SEG_H - 2);
+          else { ctx.beginPath(); ctx.arc(near.x, near.y, near.r + 4, 0, Math.PI * 2); ctx.stroke(); }
+          ctx.setLineDash([]);
+        }
+      }
+      // The player: a volunteer in a yellow raincoat
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)'; ctx.beginPath(); ctx.ellipse(P.x, P.y + 10, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(P.x, P.y, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#a16207'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(P.x + P.face * 3, P.y - 3, 4, 0, Math.PI * 2); ctx.fill();
+      if (P.carrying) { ctx.fillStyle = '#d6b36a'; ctx.strokeStyle = '#92702a'; roundRectPath(P.x - 7, P.y - 22, 14, 11, 3); ctx.fill(); ctx.stroke(); }
+      if (P.act) {
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(P.x, P.y, 15, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * P.act.t / P.act.dur); ctx.stroke();
+      }
+      if (P.target && !P.target.obj) { ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(P.target.x, P.target.y, 6, 0, Math.PI * 2); ctx.stroke(); }
+
+      // Night: dark, rainy, lit around the player
+      const storm = Math.max(0.3, Math.min(1, 0.3 + (N.stage - BASE_STAGE) / 12));
+      const shade = ctx.createRadialGradient(P.x, P.y, 50, P.x, P.y, 360);
+      shade.addColorStop(0, 'rgba(8, 15, 35, 0.05)');
+      shade.addColorStop(1, `rgba(8, 15, 35, ${0.2 + 0.25 * storm})`);
+      ctx.fillStyle = shade; ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+      if (running || G.phase === 'brief') {
+        ctx.strokeStyle = `rgba(191, 219, 254, ${0.25 + 0.3 * storm})`; ctx.lineWidth = 1.2;
+        for (let i = 0; i < 70 + 90 * storm; i++) {
+          const x = (i * 131 + t * 90) % 1000, y = (i * 67 + t * 640) % 625;
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 11); ctx.stroke();
+        }
+      }
+
+      if (G.phase === 'brief') drawBrief();
+      if (G.phase === 'result' || G.phase === 'over') drawResult();
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    function card(w, h) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)'; ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+      const X = (V_WIDTH - w) / 2, Y = (V_HEIGHT - h) / 2;
+      ctx.fillStyle = '#ffffff'; roundRectPath(X, Y, w, h, 18); ctx.fill();
+      return [X, Y];
+    }
+    function drawBrief() {
+      const [X, Y] = card(560, 250);
+      ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a'; ctx.font = 'bold 22px sans-serif';
+      ctx.fillText(`Night ${G.night + 1}: the river is rising`, X + 28, Y + 44);
+      ctx.fillStyle = '#334155'; ctx.font = '15px sans-serif';
+      const lines = [
+        `Crest forecast: ${N.forecast.toFixed(1)} ft, give or take 2 ft.`,
+        `Your weakest levee sections top out near ${Math.min(...N.segs.map(crestOf)).toFixed(1)} ft.`,
+        'Carry sandbags to the low spots, start the pumps,',
+        'get families out of the low houses, or open the floodway.',
+      ];
+      lines.forEach((l, i) => ctx.fillText(l, X + 28, Y + 86 + i * 26));
+      ctx.fillStyle = '#0284c7'; ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('Press "Start Night" when ready.', X + 28, Y + 220);
+    }
+    function drawResult() {
+      const final = G.phase === 'over';
+      const [X, Y] = card(620, final ? 420 : 330);
+      const s = G.results[G.results.length - 1];
+      ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a'; ctx.font = 'bold 22px sans-serif';
+      ctx.fillText(`Night ${G.night + 1}: a 1-in-${Math.round(s.T)}-year flood`, X + 28, Y + 44);
+      ctx.fillStyle = '#f59e0b'; ctx.font = '26px sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText('★'.repeat(s.stars) + '☆'.repeat(3 - s.stars), X + 592, Y + 46);
+      const rows = [
+        ['River crest', `${s.crest.toFixed(1)} ft${s.floodway ? ` (−${FLOODWAY_DROP} ft floodway)` : ''}`],
+        ['Lowest levee section', `${s.lowest.toFixed(1)} ft`],
+        ['People safe', `${s.safe} of ${s.people}${s.stranded ? ` · ${s.stranded} stranded` : ''}`],
+        ['Houses kept dry', `${s.dry} of ${N.houses.length}`],
+        ['Night score', `${s.pts} / ${s.max}`],
+      ];
+      rows.forEach(([a, b], i) => {
+        const y = Y + 84 + i * 32;
+        ctx.textAlign = 'left'; ctx.fillStyle = '#334155'; ctx.font = 'bold 14px sans-serif'; ctx.fillText(a, X + 28, y);
+        ctx.textAlign = 'right'; ctx.fillStyle = '#0f172a'; ctx.font = 'bold 16px sans-serif'; ctx.fillText(b, X + 592, y);
+      });
+      ctx.textAlign = 'left'; ctx.fillStyle = '#64748b'; ctx.font = '13px sans-serif';
+      ctx.fillText(`A 1-in-${Math.round(s.T)}-year flood has a ${(100 / s.T).toFixed(s.T > 100 ? 1 : 0)}% chance in any year, and a ${Math.round(100 * (1 - Math.pow(1 - 1 / s.T, 30)))}% chance within a 30-year mortgage.`, X + 28, Y + 258);
+      if (final) {
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 18px sans-serif';
+        ctx.fillText(`Three nights: ${G.total} points`, X + 28, Y + 310);
+        ctx.fillStyle = '#334155'; ctx.font = '14px sans-serif';
+        G.results.forEach((r, i) => ctx.fillText(`Night ${i + 1}: 1-in-${Math.round(r.T)}-year flood · ${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)} · ${r.pts} pts`, X + 28, Y + 340 + i * 22));
+      }
+    }
+
+    newGame();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

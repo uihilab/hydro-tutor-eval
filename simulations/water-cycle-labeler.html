@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Global Hydrologic Cycle: Process Labeler</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .label-tray {
+      padding: 14px 24px;
+      background: var(--surface);
+      border-top: 1px solid var(--outline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tray-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-right: 6px;
+    }
+
+    .draggable-pill {
+      background: var(--surface-dim);
+      border: 1.5px solid var(--outline);
+      color: var(--on-surface);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: grab;
+      transition: all 0.2s;
+    }
+
+    .draggable-pill { touch-action: none; }
+    .draggable-pill:hover { border-color: var(--primary); }
+    .draggable-pill.dragging { opacity: 0.4; }
+    .draggable-pill.ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 1000;
+      pointer-events: none;
+      transition: none;
+      will-change: transform;
+      background: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      cursor: grabbing;
+    }
+    .draggable-pill.shake { animation: shake 0.35s; border-color: var(--error); }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    .draggable-pill.placed {
+      opacity: 0.35;
+      pointer-events: none;
+      background: #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The Global Hydrologic Cycle: Process & Flux Labeler</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Processes Identified</span>
+        <span class="hud-value" id="hudScore" style="color: var(--primary);">0 / 7</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Cycle Completeness</span>
+        <span class="hud-value" id="hudStatus" style="color: var(--chart-3);">0%</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Wrong Drops</span>
+        <span class="hud-value" id="hudBalance" style="color: var(--on-surface);">0</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="label-tray" id="labelTray">
+      <span class="tray-title">Drag each process onto the picture:</span>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ==========================================
+    // LANDSCAPE: mountain sloping down to the sea
+    // ==========================================
+    const SEA_Y = 440;
+    const GROUND_PTS = [[0, 185], [110, 192], [240, 232], [360, 312], [480, 366], [600, 404], [700, 436], [770, 474], [1000, 548]];
+    function groundY(x) {
+      if (x <= GROUND_PTS[0][0]) return GROUND_PTS[0][1];
+      for (let i = 1; i < GROUND_PTS.length; i++) {
+        const [x0, y0] = GROUND_PTS[i - 1], [x1, y1] = GROUND_PTS[i];
+        if (x <= x1) {
+          // smooth curve through the points (cubic Hermite with averaged slopes)
+          const P = GROUND_PTS, h = x1 - x0, u = (x - x0) / h;
+          const slope = (j) => j <= 0 ? (P[1][1] - P[0][1]) / (P[1][0] - P[0][0]) * 0.2
+            : j >= P.length - 1 ? (P[j][1] - P[j - 1][1]) / (P[j][0] - P[j - 1][0])
+            : (P[j + 1][1] - P[j - 1][1]) / (P[j + 1][0] - P[j - 1][0]);
+          const m0 = slope(i - 1) * h, m1 = slope(i) * h;
+          return (2 * u * u * u - 3 * u * u + 1) * y0 + (u * u * u - 2 * u * u + u) * m0 + (-2 * u * u * u + 3 * u * u) * y1 + (u * u * u - u * u) * m1;
+        }
+      }
+      return GROUND_PTS[GROUND_PTS.length - 1][1];
+    }
+    let SHORE_X = 700;
+    while (groundY(SHORE_X) < SEA_Y) SHORE_X += 0.5;
+    // Water table: a subdued copy of the land surface, meeting sea level at the shore
+    const waterTable = (x) => x >= SHORE_X ? SEA_Y : SEA_Y - 0.35 * (SEA_Y - groundY(x));
+
+    const TREES = [385, 415, 445, 475, 505];
+    const CLOUDS = [{ x: 205, y: 82, r: 46, w: 0.55 }, { x: 455, y: 92, r: 50, w: 0.55 }];
+
+    // ==========================================
+    // LABEL TARGETS (on the things they name)
+    // ==========================================
+    const targets = [
+      { id: 'evap', name: 'Ocean Evaporation', x: 865, y: 380 },
+      { id: 'transp', name: 'Plant Transpiration', x: 450, y: 270 },
+      { id: 'condens', name: 'Condensation (Clouds)', x: 455, y: 96 },
+      { id: 'precip', name: 'Precipitation (Rain)', x: 300, y: 168 },
+      { id: 'runoff', name: 'Surface Runoff (River)', x: 610, y: 378 },
+      { id: 'infil', name: 'Infiltration (Soil Entry)', x: 185, y: 258 },
+      { id: 'gw', name: 'Groundwater Flow', x: 420, y: 472 }
+    ];
+    targets.forEach((t) => { t.placed = false; t.flash = 0; });
+    const has = (id) => targets.find((t) => t.id === id).placed;
+    const BOX_W = 164, BOX_H = 26;
+
+    let score = 0, mistakes = 0;
+
+    function updateHUD() {
+      document.getElementById('hudScore').textContent = `${score} / 7`;
+      const statusHUD = document.getElementById('hudStatus');
+      statusHUD.textContent = score === 7 ? 'LOOP CLOSED' : `${Math.round(score / 7 * 100)}%`;
+      statusHUD.style.color = score === 7 ? 'var(--success)' : 'var(--chart-3)';
+      const m = document.getElementById('hudBalance');
+      m.textContent = `${mistakes}`;
+      m.style.color = mistakes ? 'var(--error)' : 'var(--on-surface)';
+    }
+
+    // ==========================================
+    // DRAG AND DROP (pointer events: mouse, pen and touch)
+    // ==========================================
+    const trayEl = document.getElementById('labelTray');
+    targets.map((t) => t.name).sort(() => Math.random() - 0.5).forEach((label) => {
+      const pill = document.createElement('div');
+      pill.className = 'draggable-pill';
+      pill.textContent = label;
+      pill.dataset.label = label;
+      pill.addEventListener('pointerdown', (e) => startDrag(e, pill));
+      trayEl.appendChild(pill);
+    });
+
+    let drag = null;
+    // The dragged copy keeps the offset at which it was grabbed, and moves with transforms only
+    function placeGhost(g, x, y, scale) {
+      g.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+    }
+    function targetAt(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (clientX - rect.left) / rect.width * V_WIDTH;
+      const y = (clientY - rect.top) / rect.height * V_HEIGHT;
+      return targets.find((t) => !t.placed && Math.abs(x - t.x) < BOX_W / 2 + 14 && Math.abs(y - t.y) < BOX_H / 2 + 18) || null;
+    }
+    function startDrag(e, pill) {
+      if (pill.classList.contains('placed') || drag) return;
+      e.preventDefault();
+      const r = pill.getBoundingClientRect();
+      const ghost = pill.cloneNode(true);
+      ghost.classList.remove('shake', 'dragging');
+      ghost.classList.add('ghost');
+      ghost.style.width = `${r.width}px`;
+      document.body.appendChild(ghost);
+      drag = { pill, ghost, ox: e.clientX - r.left, oy: e.clientY - r.top, home: r, hover: null };
+      pill.classList.add('dragging');
+      placeGhost(ghost, r.left, r.top, 1.06);
+      window.addEventListener('pointermove', moveGhost);
+      window.addEventListener('pointerup', endDrag, { once: true });
+      window.addEventListener('pointercancel', endDrag, { once: true });
+    }
+    function moveGhost(e) {
+      if (!drag) return;
+      placeGhost(drag.ghost, e.clientX - drag.ox, e.clientY - drag.oy, 1.06);
+      drag.hover = targetAt(e.clientX, e.clientY);
+    }
+    function flyGhost(ghost, x, y, scale, opacity, then) {
+      ghost.style.transition = 'transform 0.22s ease-out, opacity 0.22s ease-out';
+      requestAnimationFrame(() => {
+        placeGhost(ghost, x, y, scale);
+        ghost.style.opacity = opacity;
+      });
+      setTimeout(() => { ghost.remove(); then(); }, 230);
+    }
+    function endDrag(e) {
+      window.removeEventListener('pointermove', moveGhost);
+      if (!drag) return;
+      const { pill, ghost, home } = drag;
+      const t = targetAt(e.clientX, e.clientY);
+      drag = null;
+      const backHome = () => flyGhost(ghost, home.left, home.top, 1, 1, () => pill.classList.remove('dragging'));
+      if (!t) { backHome(); return; }
+      if (t.name === pill.dataset.label) {
+        t.placed = true;
+        t.pop = 1;
+        score++;
+        pill.classList.add('placed');
+        const rect = canvas.getBoundingClientRect();
+        const cx = rect.left + t.x / V_WIDTH * rect.width, cy = rect.top + t.y / V_HEIGHT * rect.height;
+        flyGhost(ghost, cx - home.width / 2, cy - home.height / 2, 0.9, 0, () => pill.classList.remove('dragging'));
+      } else {
+        t.flash = 1;
+        mistakes++;
+        backHome();
+        setTimeout(() => { pill.classList.remove('shake'); void pill.offsetWidth; pill.classList.add('shake'); }, 230);
+      }
+      updateHUD();
+    }
+
+    // ==========================================
+    // WATER MOVING THROUGH THE CYCLE
+    // ==========================================
+    const vapour = [], rain = [], splashes = [], soilWater = [], runoff = [], ground = [];
+    const spawn = { evap: 0, transp: 0, gw: 0, rain: [0, 0] };
+
+    function stepWater(dt) {
+      const condens = has('condens');
+      // Evaporation from the sea and transpiration from the trees: vapour rises and drifts inland
+      if (has('evap')) {
+        spawn.evap += 9 * dt;
+        while (spawn.evap >= 1) { spawn.evap--; vapour.push({ x: SHORE_X + 30 + Math.random() * (V_WIDTH - SHORE_X - 40), y: SEA_Y - 4, a: 0, c: Math.random() < 0.6 ? 1 : 0 }); }
+      }
+      if (has('transp')) {
+        spawn.transp += 5 * dt;
+        while (spawn.transp >= 1) {
+          spawn.transp--;
+          const tx = TREES[Math.floor(Math.random() * TREES.length)];
+          vapour.push({ x: tx + (Math.random() - 0.5) * 16, y: groundY(tx) - 30, a: 0, c: Math.random() < 0.5 ? 0 : 1 });
+        }
+      }
+      for (let i = vapour.length - 1; i >= 0; i--) {
+        const v = vapour[i];
+        const cl = CLOUDS[v.c];
+        v.a = Math.min(0.75, v.a + dt * 1.5);
+        if (condens) {
+          // drawn into the cloud, where it condenses into droplets
+          const dx = cl.x - v.x, dy = cl.y - v.y, d = Math.hypot(dx, dy);
+          v.x += dx / d * 55 * dt; v.y += dy / d * 55 * dt;
+          if (d < cl.r * 0.7) { cl.w = Math.min(1, cl.w + 0.02); vapour.splice(i, 1); }
+        } else {
+          // no condensation: the vapour just rises and stays invisible
+          v.x -= 18 * dt; v.y -= 40 * dt;
+          if (v.y < cl.y + 40) v.a -= dt * 2.5;
+          if (v.a <= 0 && v.y < SEA_Y - 30) vapour.splice(i, 1);
+        }
+      }
+
+      // Rain from each cloud, heavier from fuller clouds
+      if (has('precip')) {
+        CLOUDS.forEach((cl, k) => {
+          spawn.rain[k] += (18 + 60 * cl.w) * dt;
+          while (spawn.rain[k] >= 1) {
+            spawn.rain[k]--;
+            rain.push({ x: cl.x + (Math.random() - 0.5) * cl.r * 2.2, y: cl.y + cl.r * 0.55, v: 300 + Math.random() * 60 });
+            if (condens) cl.w = Math.max(0.2, cl.w - 0.0022);
+          }
+        });
+      }
+      for (let i = rain.length - 1; i >= 0; i--) {
+        const r = rain[i];
+        r.y += r.v * dt; r.x += 12 * dt;
+        const gy = r.x < SHORE_X ? groundY(r.x) : SEA_Y;
+        if (r.y < gy) continue;
+        rain.splice(i, 1);
+        splashes.push({ x: r.x, y: gy, t: 0 });
+        if (r.x >= SHORE_X) continue;
+        // On land: part soaks in, part runs off over the surface
+        if (Math.random() < 0.55) { if (has('infil')) soilWater.push({ x: r.x, y: gy + 3, v: 22 + Math.random() * 14 }); }
+        else if (has('runoff')) runoff.push({ x: r.x, v: 80 + Math.random() * 40 });
+      }
+      for (let i = splashes.length - 1; i >= 0; i--) { splashes[i].t += dt * 3; if (splashes[i].t >= 1) splashes.splice(i, 1); }
+
+      // Infiltration: soak down to the water table
+      for (let i = soilWater.length - 1; i >= 0; i--) {
+        const s = soilWater[i];
+        s.y += s.v * dt;
+        if (s.y >= waterTable(s.x)) {
+          soilWater.splice(i, 1);
+          if (has('gw') && Math.random() < 0.6) newGround(s.x, 6 + Math.random() * 60);
+        }
+      }
+      // Groundwater: flows beneath the water table toward the sea, seeping out at the shore
+      if (has('gw') && !has('infil')) {
+        spawn.gw += 6 * dt;
+        while (spawn.gw >= 1) { spawn.gw--; newGround(20 + Math.random() * (SHORE_X - 160), 4 + Math.random() * 100); }
+      }
+      for (let i = ground.length - 1; i >= 0; i--) {
+        const g = ground[i];
+        g.x += g.v * dt;
+        const f = Math.max(0, (SHORE_X - g.x) / (SHORE_X - g.x0));
+        g.y = waterTable(g.x) + g.d * Math.pow(f, 0.6);
+        if (g.x >= SHORE_X - 4) ground.splice(i, 1);
+      }
+      // Runoff: downhill over the surface and along the river to the sea
+      for (let i = runoff.length - 1; i >= 0; i--) {
+        const r = runoff[i];
+        r.x += r.v * dt;
+        if (r.x >= SHORE_X + 20) runoff.splice(i, 1);
+      }
+      targets.forEach((t) => { t.flash = Math.max(0, t.flash - dt * 1.5); t.pop = Math.max(0, (t.pop || 0) - dt * 3); });
+    }
+    function newGround(x, d) { ground.push({ x, x0: x, d, y: waterTable(x) + d, v: 26 + Math.random() * 10 }); }
+
+    // ==========================================
+    // DRAWING
+    // ==========================================
+    function surfacePath(x0, x1) {
+      ctx.moveTo(x0, groundY(x0));
+      for (let x = x0 + 5; x <= x1; x += 5) ctx.lineTo(x, groundY(x));
+    }
+    function drawCloud(cl) {
+      const s = 0.85 + 0.35 * cl.w, r = cl.r * s, x = cl.x, y = cl.y;
+      const dark = has('condens') ? cl.w : 0.3;
+      const g = ctx.createLinearGradient(0, y - r, 0, y + r * 0.7);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(1, `rgb(${Math.round(240 - 95 * dark)}, ${Math.round(244 - 88 * dark)}, ${Math.round(250 - 70 * dark)})`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.75, 0, Math.PI * 2);
+      ctx.arc(x + r * 0.7, y + r * 0.1, r * 0.55, 0, Math.PI * 2);
+      ctx.arc(x - r * 0.7, y + r * 0.12, r * 0.5, 0, Math.PI * 2);
+      ctx.arc(x + r * 0.2, y - r * 0.45, r * 0.58, 0, Math.PI * 2);
+      ctx.arc(x - r * 0.35, y - r * 0.3, r * 0.45, 0, Math.PI * 2);
+      ctx.rect(x - r * 1.15, y, r * 2.3, r * 0.55);
+      ctx.fill();
+    }
+    function roundRectPath(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+    let lastTime = null, t = 0;
+    function loop() {
+      const now = performance.now();
+      const dt = lastTime === null ? 0 : Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      t += dt;
+      stepWater(dt);
+
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // Sky and sun
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, SEA_Y);
+      skyGrad.addColorStop(0, '#7dd3fc');
+      skyGrad.addColorStop(1, '#e0f2fe');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+      ctx.beginPath(); ctx.arc(880, 75, 52, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(880, 75, 32, 0, Math.PI * 2); ctx.fill();
+
+      // Earth
+      const soil = ctx.createLinearGradient(0, 180, 0, V_HEIGHT);
+      soil.addColorStop(0, '#a16207');
+      soil.addColorStop(1, '#7c4a1e');
+      ctx.fillStyle = soil;
+      ctx.beginPath(); surfacePath(0, V_WIDTH); ctx.lineTo(V_WIDTH, V_HEIGHT); ctx.lineTo(0, V_HEIGHT); ctx.closePath(); ctx.fill();
+
+      // Saturated ground below the water table
+      ctx.save();
+      ctx.beginPath(); surfacePath(0, V_WIDTH); ctx.lineTo(V_WIDTH, V_HEIGHT); ctx.lineTo(0, V_HEIGHT); ctx.closePath(); ctx.clip();
+      const sat = ctx.createLinearGradient(0, 300, 0, V_HEIGHT);
+      sat.addColorStop(0, '#5b8fb8');
+      sat.addColorStop(1, '#2f5d85');
+      ctx.fillStyle = sat;
+      ctx.beginPath();
+      ctx.moveTo(0, waterTable(0));
+      for (let x = 5; x <= V_WIDTH; x += 5) ctx.lineTo(x, waterTable(x));
+      ctx.lineTo(V_WIDTH, V_HEIGHT); ctx.lineTo(0, V_HEIGHT); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      // Water table
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, waterTable(0));
+      for (let x = 5; x <= SHORE_X; x += 5) ctx.lineTo(x, waterTable(x));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Grass, snow on the peak
+      ctx.strokeStyle = '#16a34a';
+      ctx.lineWidth = 6;
+      ctx.lineJoin = 'round';
+      ctx.beginPath(); surfacePath(0, SHORE_X); ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 7;
+      ctx.beginPath(); surfacePath(0, 120); ctx.stroke();
+
+      // River: runs down the slope, widening toward the sea
+      for (let x = 250; x < SHORE_X; x += 4) {
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 3 + 4 * (x - 250) / (SHORE_X - 250);
+        ctx.beginPath(); ctx.moveTo(x, groundY(x) - 1); ctx.lineTo(x + 5, groundY(x + 5) - 1); ctx.stroke();
+      }
+
+      // Trees, standing on the ground
+      for (const x of TREES) {
+        const gy = groundY(x);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x - 2.5, gy - 12, 5, 12);
+        ctx.fillStyle = '#166534';
+        ctx.beginPath(); ctx.moveTo(x, gy - 46); ctx.lineTo(x - 14, gy - 10); ctx.lineTo(x + 14, gy - 10); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath(); ctx.moveTo(x, gy - 54); ctx.lineTo(x - 10, gy - 28); ctx.lineTo(x + 10, gy - 28); ctx.closePath(); ctx.fill();
+      }
+
+      // Sea, over the sloping sea floor
+      const sea = ctx.createLinearGradient(0, SEA_Y, 0, V_HEIGHT);
+      sea.addColorStop(0, 'rgba(14, 165, 233, 0.92)');
+      sea.addColorStop(1, 'rgba(3, 105, 161, 0.95)');
+      ctx.fillStyle = sea;
+      ctx.beginPath();
+      ctx.moveTo(SHORE_X, SEA_Y);
+      ctx.lineTo(V_WIDTH, SEA_Y);
+      ctx.lineTo(V_WIDTH, groundY(V_WIDTH));
+      for (let x = V_WIDTH; x >= SHORE_X; x -= 5) ctx.lineTo(x, groundY(x));
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = SHORE_X; x <= V_WIDTH; x += 6) {
+        const y = SEA_Y + Math.sin(x * 0.05 + t * 2) * 1.5;
+        if (x === SHORE_X) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Water on the move
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.8)';
+      for (const g of ground) { ctx.beginPath(); ctx.arc(g.x, g.y, 2, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#38bdf8';
+      for (const s of soilWater) { ctx.beginPath(); ctx.arc(s.x, s.y, 2.4, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#e0f2fe';
+      for (const r of runoff) { ctx.beginPath(); ctx.arc(r.x, (r.x < SHORE_X ? groundY(r.x) : SEA_Y) - 2, 2.4, 0, Math.PI * 2); ctx.fill(); }
+      ctx.strokeStyle = 'rgba(2, 132, 199, 0.85)';
+      ctx.lineWidth = 1.8;
+      for (const r of rain) { ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - 1, r.y - 11); ctx.stroke(); }
+      ctx.lineWidth = 1.2;
+      for (const s of splashes) {
+        ctx.strokeStyle = `rgba(2, 132, 199, ${0.6 * (1 - s.t)})`;
+        ctx.beginPath(); ctx.ellipse(s.x, s.y - 1, 2 + 5 * s.t, 1 + 1.5 * s.t, 0, Math.PI, Math.PI * 2); ctx.stroke();
+      }
+      for (const v of vapour) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.6 * v.a})`;
+        ctx.beginPath(); ctx.arc(v.x, v.y, 5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Clouds
+      CLOUDS.forEach(drawCloud);
+
+      // Label spots
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 11px sans-serif';
+      for (const tg of targets) {
+        const x = tg.x - BOX_W / 2, y = tg.y - BOX_H / 2;
+        const hover = drag && drag.hover === tg;
+        ctx.save();
+        const zoom = 1 + 0.12 * Math.sin(Math.PI * (tg.pop || 0)) + (hover ? 0.06 : 0);
+        ctx.translate(tg.x, tg.y); ctx.scale(zoom, zoom); ctx.translate(-tg.x, -tg.y);
+        if (tg.placed) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+          ctx.strokeStyle = '#16a34a';
+          ctx.lineWidth = 2;
+          roundRectPath(x, y, BOX_W, BOX_H, 13); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#14532d';
+          ctx.fillText(`✓ ${tg.name}`, tg.x, tg.y + 0.5);
+        } else {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 3);
+          ctx.fillStyle = tg.flash > 0 ? `rgba(239, 68, 68, ${0.35 * tg.flash + 0.15})` : hover ? 'rgba(224, 242, 254, 0.95)' : `rgba(255, 255, 255, ${0.45 + 0.15 * pulse})`;
+          ctx.strokeStyle = tg.flash > 0 ? '#ef4444' : '#0284c7';
+          if (hover) { ctx.shadowColor = 'rgba(2, 132, 199, 0.6)'; ctx.shadowBlur = 12; }
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([5, 4]);
+          roundRectPath(x, y, BOX_W, BOX_H, 13); ctx.fill(); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = tg.flash > 0 ? '#b91c1c' : '#0369a1';
+          ctx.fillText('?', tg.x, tg.y + 0.5);
+        }
+        ctx.restore();
+      }
+
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    updateHUD();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

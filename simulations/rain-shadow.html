@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Rain Shadow: Orographic Precipitation</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f0f9ff;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--surface-dim);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover { background: #e2e8f0; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The Rain Shadow: Orographic Precipitation & Climate Asymmetry</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Windward Rainfall</span>
+        <span class="hud-value" id="hudWindward" style="color: var(--success);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Mountain Crest Elevation</span>
+        <span class="hud-value" id="hudHeight">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Leeward Shadow Aridity</span>
+        <span class="hud-value" id="hudLeeward" style="color: var(--chart-3);">—</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Oceanic Wind & Moisture Flux</span>
+          <span id="windVal">Moderate Inflow (45 knots)</span>
+        </div>
+        <input type="range" id="windSlider" min="10" max="80" value="45">
+      </div>
+
+      <div class="button-group">
+        <button id="toggleSeasonBtn" class="primary">Season: Summer</button>
+        <button id="resetBtn">Reset Relief</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ==========================================
+    // TERRAIN (sea level at y = 480; 1 px = 44 ft of elevation)
+    // ==========================================
+    const SEA_Y = 480, FT_PER_PX = 44, M_PER_PX = FT_PER_PX * 0.3048;
+    const mountainX = 520;
+    let mountainPeakY = 210;
+    let isDraggingPeak = false;
+    let windKnots = 45;
+    let isWinter = false;
+
+    function getElevation(x) {
+      if (x < 180) return SEA_Y;
+      if (x < mountainX) {
+        const t = (x - 180) / (mountainX - 180);
+        return SEA_Y - (SEA_Y - mountainPeakY) * Math.sin(t * Math.PI * 0.5);
+      }
+      const t = (x - mountainX) / (V_WIDTH - mountainX);
+      return mountainPeakY + (SEA_Y - mountainPeakY) * Math.pow(t, 0.85);
+    }
+    const heightM = (y) => (SEA_Y - y) * M_PER_PX;
+    const yOfHeightM = (m) => SEA_Y - m / M_PER_PX;
+
+    // ==========================================
+    // ATMOSPHERE: air forced over the range
+    // ==========================================
+    // Moist ocean air (dew point 6 °C below air temperature) rises dry-adiabatically (9.8 °C/km)
+    // to its cloud base, then moist-adiabatically (~6 °C/km). Saturated air holds ~7% less water
+    // per °C of cooling, so lifting it above cloud base wrings water out. Descending on the far
+    // side it warms at 9.8 °C/km and its clouds evaporate.
+    const DRY_LAPSE = 9.8, MOIST_LAPSE = 6.0;
+    const DEW_DEPRESSION = 6;
+    const CLOUD_BASE_M = 125 * DEW_DEPRESSION;           // ~750 m
+    const PRECIP_EFFICIENCY = 0.7;
+    const LAYER_M = 1500, SLOPE_WIDTH_M = 100000;         // moist layer depth; windward slope width
+
+    function atmosphere() {
+      const T0 = isWinter ? 8 : 22;                       // sea-surface air temperature
+      const q0 = isWinter ? 7 : 14;                       // g/kg of vapour at cloud base
+      const crest = heightM(mountainPeakY);
+      const lift = Math.max(0, crest - CLOUD_BASE_M);
+      const qCrest = q0 * Math.exp(-0.07 * MOIST_LAPSE * lift / 1000);
+      const condensed = q0 - qCrest;                      // g/kg
+      const rained = PRECIP_EFFICIENCY * condensed;
+      const U = windKnots * 0.514;                        // m/s
+      // rain rate: moisture flux wrung out, spread over the windward slope (mm/hr)
+      const P = 1.1 * U * LAYER_M * (rained / 1000) / (1000 * SLOPE_WIDTH_M) * 1000 * 3600;
+      const TCrest = T0 - DRY_LAPSE * Math.min(crest, CLOUD_BASE_M) / 1000 - MOIST_LAPSE * lift / 1000;
+      const TLee = TCrest + DRY_LAPSE * crest / 1000;      // warms all the way down
+      const freezeM = T0 / DRY_LAPSE * 1000 > CLOUD_BASE_M
+        ? CLOUD_BASE_M + (T0 - DRY_LAPSE * CLOUD_BASE_M / 1000) / MOIST_LAPSE * 1000
+        : T0 / DRY_LAPSE * 1000;
+      const lostFrac = rained / q0;                       // share of the air's water left on the windward side
+      return { T0, crest, lift, rained, P, TLee, freezeM, lostFrac };
+    }
+
+    function updateHUD() {
+      const a = atmosphere();
+      document.getElementById('hudHeight').textContent = `${Math.round(a.crest / 0.3048).toLocaleString()} ft`;
+      document.getElementById('hudWindward').textContent = `${a.P.toFixed(1)} mm/hr`;
+      const lee = document.getElementById('hudLeeward');
+      if (a.lostFrac > 0.4) { lee.textContent = "ARID DESERT"; lee.style.color = "#b45309"; }
+      else if (a.lostFrac > 0.15) { lee.textContent = "SEMI-ARID STEPPE"; lee.style.color = "#d97706"; }
+      else { lee.textContent = "MODERATE HUMIDITY"; lee.style.color = "var(--success)"; }
+    }
+
+    // Drag mountain peak
+    function canvasPt(cx, cy) { const r = canvas.getBoundingClientRect(); return { x: (cx - r.left) / r.width * V_WIDTH, y: (cy - r.top) / r.height * V_HEIGHT }; }
+    canvas.addEventListener('mousedown', (e) => { const p = canvasPt(e.clientX, e.clientY); if (Math.hypot(p.x - mountainX, p.y - mountainPeakY) < 40) isDraggingPeak = true; });
+    window.addEventListener('mousemove', (e) => { if (!isDraggingPeak) return; mountainPeakY = Math.max(120, Math.min(420, canvasPt(e.clientX, e.clientY).y)); updateHUD(); });
+    window.addEventListener('mouseup', () => isDraggingPeak = false);
+    canvas.addEventListener('touchstart', (e) => { const p = canvasPt(e.touches[0].clientX, e.touches[0].clientY); if (Math.hypot(p.x - mountainX, p.y - mountainPeakY) < 50) { isDraggingPeak = true; e.preventDefault(); } }, { passive: false });
+    window.addEventListener('touchmove', (e) => { if (!isDraggingPeak) return; mountainPeakY = Math.max(120, Math.min(420, canvasPt(e.touches[0].clientX, e.touches[0].clientY).y)); updateHUD(); }, { passive: false });
+    window.addEventListener('touchend', () => isDraggingPeak = false);
+
+    document.getElementById('windSlider').addEventListener('input', (e) => {
+      windKnots = parseInt(e.target.value);
+      document.getElementById('windVal').textContent = `${windKnots > 50 ? 'Strong' : windKnots < 25 ? 'Light' : 'Moderate'} Inflow (${windKnots} knots)`;
+      updateHUD();
+    });
+    const seasonBtn = document.getElementById('toggleSeasonBtn');
+    seasonBtn.addEventListener('click', () => {
+      isWinter = !isWinter;
+      seasonBtn.textContent = isWinter ? "Season: Winter" : "Season: Summer";
+      updateHUD();
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => { mountainPeakY = 210; updateHUD(); });
+
+    // ==========================================
+    // CLOUDS AND PRECIPITATION
+    // ==========================================
+    // Each puff rides with the air. It is visible only where that air is above cloud base
+    // (saturated): over the sea at cloud base, thickening as it is pushed up the slope, and
+    // evaporating as the air sinks and warms past the crest.
+    const newPuff = (x) => ({ x, r: 22 + Math.random() * 16, j: Math.random() * 26, clk: Math.random() });
+    const puffs = [];
+    for (let i = 0; i < 56; i++) puffs.push(newPuff((i + Math.random() * 0.8) * (V_WIDTH + 120) / 56 - 60));
+    const drops = [];
+
+    // How much cloud a puff holds where it is now, and whether it is raining
+    function puffState(p, a) {
+      const x = p.x;
+      const ground = heightM(getElevation(x));
+      let dens, rain = 0;
+      if (x <= mountainX) {
+        const up = ground + 300 - CLOUD_BASE_M;                         // lifted above cloud base
+        dens = up < 0 ? 0.35 : 0.35 + 0.65 * Math.min(1, up / 2000) * Math.min(1, a.lift / 1500);
+        if (up >= 0 && a.lift > 0 && x > 190) rain = dens * Math.min(1, 0.25 + up / 1500);
+      } else {
+        const fall = heightM(getElevation(mountainX)) - ground;          // descent since the crest
+        dens = Math.max(0, (a.lift > 0 ? 0.6 : 0.35) - fall / 900);       // warming evaporates it fast
+      }
+      return { dens, rain, y: yOfHeightM(airM(x)) - p.j };
+    }
+
+    // Where the clouds ride (m) as the air crosses x: following the ground, well above it, so the
+    // rain can be seen falling; never below cloud base over the sea
+    const airM = (x) => Math.max(heightM(getElevation(x)) + 1100, CLOUD_BASE_M + 50);
+
+    let frame = 0, lastTime = null, dropClock = 0;
+    function loop() {
+      frame++;
+      const now = performance.now();
+      const dt = lastTime === null ? 0 : Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const a = atmosphere();
+      const speed = windKnots * 1.6;                      // px/s for the drawing
+      for (const p of puffs) {
+        p.x += speed * dt;
+        if (p.x > V_WIDTH + 60) Object.assign(p, newPuff(p.x - V_WIDTH - 120));
+      }
+      // Rain and snow fall from the raining clouds themselves, heaviest under the thickest cloud.
+      // Flakes form in cloud above the freezing level and melt into rain once they fall below it.
+      const states = puffs.map((p) => puffState(p, a));
+      const wSum = states.reduce((t, st) => t + st.rain, 0);
+      const perSec = Math.min(160, a.P * 14);                              // drops per second drawn
+      puffs.forEach((p, k) => {
+        const st = states[k];
+        if (!(st.rain > 0) || wSum <= 0) return;
+        p.clk += dt * perSec * st.rain / wSum;
+        while (p.clk >= 1) {
+          p.clk -= 1;
+          const x = p.x + (Math.random() - 0.5) * p.r * 1.6;
+          const y = st.y + p.r * (0.3 + Math.random() * 0.3);
+          if (y >= getElevation(x)) continue;
+          drops.push({ x, y, snow: heightM(y) > a.freezeM });
+        }
+      });
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const d = drops[i];
+        if (d.snow && heightM(d.y) < a.freezeM) d.snow = false;         // melted on the way down
+        d.x += (d.snow ? 0.25 : 0.35) * speed * dt;
+        d.y += (d.snow ? 70 : 320) * dt;
+        if (d.y >= getElevation(d.x) || d.x > mountainX + 30) drops.splice(i, 1);
+      }
+      if (frame % 10 === 0) updateHUD();
+      render(a);
+      requestAnimationFrame(loop);
+    }
+
+    // ==========================================
+    // RENDERING
+    // ==========================================
+    const mix = (c1, c2, t) => `rgb(${c1.map((v, i) => Math.round(v + (c2[i] - v) * t)).join(',')})`;
+
+    function render(a) {
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // Sky: moist on the ocean side, hazier and drier behind the range in proportion to the rain shadow
+      const skyGrad = ctx.createLinearGradient(0, 0, V_WIDTH, 0);
+      skyGrad.addColorStop(0, '#bae6fd');
+      skyGrad.addColorStop(0.5, '#e0f2fe');
+      skyGrad.addColorStop(1, mix([224, 242, 254], [254, 243, 199], Math.min(1, a.lostFrac * 1.6)));
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
+      ctx.beginPath(); ctx.arc(880, 100, 60, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(880, 100, 35, 0, Math.PI * 2); ctx.fill();
+
+      // Terrain
+      const groundGrad = ctx.createLinearGradient(0, mountainPeakY, 0, V_HEIGHT);
+      groundGrad.addColorStop(0, '#57534e');
+      groundGrad.addColorStop(0.4, '#3f3f46');
+      groundGrad.addColorStop(1.0, '#1c1917');
+      ctx.fillStyle = groundGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, V_HEIGHT);
+      for (let x = 0; x <= V_WIDTH; x += 5) ctx.lineTo(x, getElevation(x));
+      ctx.lineTo(V_WIDTH, V_HEIGHT);
+      ctx.closePath();
+      ctx.fill();
+
+      // Vegetation follows the water: green where rain falls; the lee side turns to desert only
+      // as much as the range actually dries the air
+      const wet = Math.min(1, a.P / 8);
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let x = 180; x <= mountainX; x += 5) (x === 180 ? ctx.moveTo(x, getElevation(x)) : ctx.lineTo(x, getElevation(x)));
+      ctx.strokeStyle = mix([132, 204, 22], [21, 128, 61], wet);
+      ctx.stroke();
+      ctx.beginPath();
+      for (let x = mountainX; x <= V_WIDTH; x += 5) (x === mountainX ? ctx.moveTo(x, getElevation(x)) : ctx.lineTo(x, getElevation(x)));
+      ctx.strokeStyle = mix([21, 128, 61], [217, 119, 6], Math.min(1, a.lostFrac / 0.45));
+      ctx.stroke();
+
+      // Snow lies on the ground above the freezing level
+      ctx.beginPath();
+      let on = false;
+      for (let x = 180; x <= V_WIDTH; x += 3) {
+        const y = getElevation(x);
+        if (heightM(y) > a.freezeM) { on ? ctx.lineTo(x, y) : ctx.moveTo(x, y); on = true; } else on = false;
+      }
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 9;
+      ctx.stroke();
+
+      // Ocean
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.75)';
+      ctx.fillRect(0, SEA_Y, 180, V_HEIGHT - SEA_Y);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, SEA_Y); ctx.lineTo(180, SEA_Y); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText("PACIFIC MOIST AIR SOURCE", 14, 510);
+
+      // Cloud base: where rising ocean air first becomes saturated
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, yOfHeightM(CLOUD_BASE_M)); ctx.lineTo(mountainX, yOfHeightM(CLOUD_BASE_M)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Precipitation
+      for (const d of drops) {
+        if (d.snow) {
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(d.x, d.y, 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else {
+          ctx.strokeStyle = 'rgba(14, 116, 190, 0.85)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 4, d.y - 14); ctx.stroke();
+        }
+      }
+
+      // Clouds: white where thin, grey-bottomed where thick and raining
+      puffs.forEach((p) => {
+        const st = puffState(p, a);
+        if (st.dens <= 0.02) return;
+        const x = p.x, y = st.y, r = p.r;
+        const dark = Math.min(1, st.rain * 1.4);
+        const alpha = 0.9 * Math.min(1, st.dens * 1.4);
+        const g = ctx.createLinearGradient(0, y - r * 1.1, 0, y + r * 0.8);
+        g.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+        g.addColorStop(1, `rgba(${Math.round(245 - 150 * dark)}, ${Math.round(248 - 140 * dark)}, ${Math.round(252 - 115 * dark)}, ${alpha})`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r * 0.8, 0, Math.PI * 2);
+        ctx.arc(x + r * 0.65, y + r * 0.05, r * 0.62, 0, Math.PI * 2);
+        ctx.arc(x - r * 0.65, y + r * 0.1, r * 0.55, 0, Math.PI * 2);
+        ctx.arc(x + r * 0.15, y - r * 0.45, r * 0.62, 0, Math.PI * 2);
+        ctx.rect(x - r * 1.1, y, r * 2.2, r * 0.6);                     // flat cloud base
+        ctx.fill();
+      });
+
+      // Drag handle
+      ctx.beginPath();
+      ctx.arc(mountainX, mountainPeakY, isDraggingPeak ? 12 : 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#ef4444';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(mountainX - 70, mountainPeakY - 34, 140, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("▲ DRAG OROGRAPHIC CREST", mountainX, mountainPeakY - 18);
+
+      // Biome labels on light pills in the open sky beside each slope, worded by what is there
+      const label = (text, x, y, color) => {
+        ctx.font = 'bold 12px sans-serif';
+        const w = ctx.measureText(text).width + 18;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.beginPath(); ctx.roundRect(x - w / 2, y - 12, w, 24, 12); ctx.fill();
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x, y + 0.5);
+        ctx.textBaseline = 'alphabetic';
+      };
+      const dry = a.lostFrac > 0.4;
+      label(a.P > 3 ? "Wet windward slope" : "Windward slope · little extra rain", 150, 90, a.P > 3 ? '#15803d' : '#4d7c0f');
+      label(dry ? "Rain shadow · dry sinking air" : a.lostFrac > 0.15 ? "Drier lee side" : "Lee side · air barely dried",
+            790, Math.min(200, getElevation(790) - 60), dry ? '#b45309' : a.lostFrac > 0.15 ? '#a16207' : '#15803d');
+
+      ctx.restore();
+    }
+
+    updateHUD();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

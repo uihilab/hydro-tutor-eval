@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The 4°C Lake Turnover: Water Density Anomaly</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--surface-dim);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover { background: #e2e8f0; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The 4°C Lake Turnover: Water Density Anomaly & Thermal Stratification</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Surface Temperature</span>
+        <span class="hud-value" id="hudSurfTemp" style="color: var(--chart-1);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">What the Lake Is Doing</span>
+        <span class="hud-value" id="hudRegime" style="color: var(--success);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Bottom Temperature</span>
+        <span class="hud-value" id="hudBottomTemp" style="color: var(--on-surface);">—</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Air Temperature</span>
+          <span id="tempVal">4°C (Cold)</span>
+        </div>
+        <input type="range" id="tempSlider" min="-10" max="25" value="4">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Wind</span>
+          <span id="windVal">Moderate Wind (6 m/s)</span>
+        </div>
+        <input type="range" id="windSlider" min="0" max="100" value="40">
+      </div>
+
+      <div class="button-group">
+        <button id="freezeBtn" class="primary">Deep Winter (-8°C)</button>
+        <button id="summerBtn">Summer (+22°C)</button>
+        <button id="resetBtn">Reset: Late Summer → Autumn</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Lake geometry (screen)
+    const LAKE_SURFACE_Y = 140;
+    const LAKE_BOTTOM_Y = 560;
+    const LAKE_DEPTH = LAKE_BOTTOM_Y - LAKE_SURFACE_Y;
+
+    // ==========================================
+    // LAKE PHYSICS: a column of water layers (1-D lake model)
+    // ==========================================
+    // Heat is exchanged with the air at the surface only. Wind stirs the top layers. Wherever a
+    // layer is denser than the one beneath it, the two overturn and mix (convection). Water is
+    // densest at ~4°C, so all the seasonal patterns come out of these three rules.
+    const DEPTH_M = 20;                   // a typical deep temperate lake
+    const N = 40;
+    const DZ = DEPTH_M / N;               // 0.5 m layers
+    const PX_PER_M = LAKE_DEPTH / DEPTH_M;
+    const RHO_C = 4.18e6;                 // J/m³/K, heat capacity of water
+    const H_AIR = 30;                     // W/m²/K, air–water heat exchange (sensible + latent + longwave)
+    const H_WATER_ICE = 10;               // W/m²/K, water losing heat to the underside of the ice
+    const K_ICE = 2.2;                    // W/m/K
+    const RHO_L_ICE = 917 * 334000;       // J/m³ to freeze or melt ice
+    const DAYS_PER_SEC = 4;
+    const STEP_S = 3600;                  // one-hour model steps
+    const G = 9.81;
+    const SED_H = 0.5, T_SED = 4;          // W/m²/K and °C: heat exchange with the lake bed
+    const WIND_DECAY_M = 6;               // m: depth scale over which wind turbulence dies away
+    const WIND_MIX_EFF = 0.6;             // share of wind stress energy that goes into mixing (Kraus–Turner m)
+
+    // Fresh-water density (Tanaka et al. 2001), max 999.97 kg/m³ at 3.98°C
+    function waterDensity(t) {
+      return 999.97495 * (1 - Math.pow(t - 3.983035, 2) * (t + 301.797) / (522528.9 * (t + 69.34881)));
+    }
+
+    let airTempC = 4;
+    let windShear = 0.4;                  // slider 0–1 → 0–15 m/s wind
+    let T = [];                           // layer temperatures, top to bottom
+    let iceM = 0;                         // ice thickness, m
+    let mixLayers = 1;                    // how many top layers are being stirred together
+    let convecting = 0;                   // recent convective overturning (0–1), for the animation
+
+    function lateSummerLake() {
+      // Warm 6 m surface layer, a sharp thermocline, cold 5°C deep water
+      T = [];
+      for (let i = 0; i < N; i++) {
+        const z = (i + 0.5) * DZ;
+        T.push(5 + 16 / (1 + Math.exp((z - 6.5) / 0.8)));
+      }
+      iceM = 0;
+    }
+    lateSummerLake();
+
+    function mixRange(a, b) {             // homogenise layers a..b-1
+      let s = 0;
+      for (let i = a; i < b; i++) s += T[i];
+      s /= (b - a);
+      for (let i = a; i < b; i++) T[i] = s;
+    }
+
+    function stepLake(dt) {
+      // 1. Heat exchange at the top
+      if (iceM <= 0) {
+        T[0] += H_AIR * (airTempC - T[0]) * dt / (RHO_C * DZ);
+        if (T[0] < 0) {                                   // freezing: the heat deficit becomes ice
+          iceM += -T[0] * RHO_C * DZ / RHO_L_ICE;
+          T[0] = 0;
+        }
+      } else {
+        const qWater = H_WATER_ICE * Math.max(0, T[0]);  // water gives heat to the ice
+        T[0] -= qWater * dt / (RHO_C * DZ);
+        let dIce;
+        if (airTempC < 0) dIce = ((-airTempC) / (1 / H_AIR + iceM / K_ICE) - qWater) * dt / RHO_L_ICE;
+        else dIce = -(H_AIR * airTempC + qWater) * dt / RHO_L_ICE;
+        iceM += dIce;
+        if (iceM < 0) {                                   // melted through: leftover heat warms the water
+          T[0] += -iceM * RHO_L_ICE / (RHO_C * DZ);
+          iceM = 0;
+        }
+      }
+
+      // Lake-bed sediments store summer heat and slowly release it into the deepest water
+      T[N - 1] += SED_H * (T_SED - T[N - 1]) * dt / (RHO_C * DZ);
+
+      // 2. Convection: any denser-over-lighter pair overturns and mixes
+      let overturned = false;
+      let k = 1;                                          // top k layers form one mixed block
+      for (let pass = 0; pass < N; pass++) {
+        let changed = false;
+        for (let i = 0; i < N - 1; i++) {
+          if (waterDensity(T[i]) > waterDensity(T[i + 1]) + 1e-9) {
+            let a = i, b = i + 2;
+            while (a > 0 && Math.abs(T[a - 1] - T[i]) < 1e-6) a--;
+            mixRange(a, b);
+            changed = overturned = true;
+          }
+        }
+        if (!changed) break;
+      }
+      while (k < N && Math.abs(T[k] - T[0]) < 0.02) k++;
+
+      // 3. Wind stirring (open water only). The wind puts a limited amount of energy into the
+      //    water each hour (~ρ u*³); mixing a denser layer up into the stirred layer costs
+      //    potential energy, so the wind can only stir as deep as its energy budget reaches.
+      if (iceM <= 0) {
+        const W = 15 * windShear;                          // wind speed, m/s
+        const uStar = 1.25e-3 * W;                         // friction velocity in the water, m/s
+        let energy = WIND_MIX_EFF * 1000 * uStar * uStar * uStar * dt;   // J/m² this step
+        const waveDepth = Math.max(1, Math.ceil((0.5 + 0.1 * W) / DZ));
+        k = Math.max(k, waveDepth);
+        mixRange(0, Math.min(N, k));
+        while (k < N) {
+          const dRho = waterDensity(T[k]) - waterDensity(T[0]);
+          const cost = 0.5 * G * Math.max(0, dRho) * k * DZ * DZ * Math.exp(k * DZ / WIND_DECAY_M);   // turbulence fades with depth
+          if (cost > energy) break;
+          energy -= cost;
+          k++;
+          mixRange(0, k);
+        }
+      }
+      mixLayers = Math.min(N, k);
+      convecting += ((overturned ? 1 : 0) - convecting) * 0.05;
+    }
+
+    // ==========================================
+    // HUD & CONTROLS
+    // ==========================================
+    function regime() {
+      const dT = T[0] - T[N - 1];
+      if (iceM > 0.005) return ["ICE COVER · COLD WATER ON TOP", "var(--chart-1)"];
+      if (mixLayers >= 0.9 * N) return ["TURNOVER · WHOLE LAKE MIXING", "var(--success)"];
+      if (dT > 0.5) return [`LAYERED · WARM ${(mixLayers * DZ).toFixed(0)} m ON TOP`, "var(--chart-3)"];
+      if (dT < -0.5) return ["LAYERED · COLD WATER ON TOP", "var(--chart-1)"];
+      return ["UNIFORM · STILL", "var(--on-surface)"];
+    }
+    function updateHUD() {
+      document.getElementById('hudSurfTemp').textContent =
+        iceM > 0.005 ? `0.0°C · ice ${Math.round(iceM * 100)} cm` : `${T[0].toFixed(1)}°C`;
+      const [txt, col] = regime();
+      const r = document.getElementById('hudRegime');
+      r.textContent = txt;
+      r.style.color = col;
+      document.getElementById('hudBottomTemp').textContent = `${T[N - 1].toFixed(1)}°C`;
+    }
+
+    function setAir(t) {
+      airTempC = t;
+      document.getElementById('tempSlider').value = t;
+      const d = t < 0 ? "Freezing" : t < 9 ? "Cold" : t < 16 ? "Mild" : "Warm";
+      document.getElementById('tempVal').textContent = `${t}°C (${d})`;
+    }
+    function setWind(v) {
+      windShear = v / 100;
+      const labels = ["Calm", "Light Breeze", "Moderate Wind", "Gale"];
+      document.getElementById('windVal').textContent = `${labels[Math.min(3, Math.floor(v / 26))]} (${Math.round(15 * windShear)} m/s)`;
+    }
+    document.getElementById('tempSlider').addEventListener('input', (e) => setAir(parseInt(e.target.value)));
+    document.getElementById('windSlider').addEventListener('input', (e) => setWind(parseInt(e.target.value)));
+    document.getElementById('freezeBtn').addEventListener('click', () => setAir(-8));
+    document.getElementById('summerBtn').addEventListener('click', () => setAir(22));
+    document.getElementById('resetBtn').addEventListener('click', () => { lateSummerLake(); setAir(4); updateHUD(); });
+    setAir(4);
+    setWind(40);
+
+    // ==========================================
+    // DRAWING HELPERS
+    // ==========================================
+    // Lake bowl outline: bottom depth (y) at each x
+    function bez(p0, p1, p2, t) { return (1 - t) * (1 - t) * p0 + 2 * (1 - t) * t * p1 + t * t * p2; }
+    const bowl = [];
+    for (let s = 0; s <= 200; s++) {
+      const t = s / 200;
+      bowl.push([bez(120, 160, 500, t), bez(LAKE_SURFACE_Y, LAKE_BOTTOM_Y, LAKE_BOTTOM_Y, t)]);
+    }
+    for (let s = 1; s <= 200; s++) {
+      const t = s / 200;
+      bowl.push([bez(500, 840, 880, t), bez(LAKE_BOTTOM_Y, LAKE_BOTTOM_Y, LAKE_SURFACE_Y, t)]);
+    }
+    function bottomAt(x) {
+      if (x <= 120 || x >= 880) return LAKE_SURFACE_Y;
+      for (let i = 1; i < bowl.length; i++) {
+        if (bowl[i][0] >= x) {
+          const [x0, y0] = bowl[i - 1], [x1, y1] = bowl[i];
+          return y0 + (y1 - y0) * (x - x0) / Math.max(1e-6, x1 - x0);
+        }
+      }
+      return LAKE_SURFACE_Y;
+    }
+
+    // Water colour by temperature: 4°C (densest) is darkest; lighter water is lighter in colour
+    const TSTOPS = [[0, [186, 230, 253]], [2, [80, 150, 215]], [4, [10, 45, 110]], [8, [14, 105, 150]],
+                    [13, [40, 175, 190]], [18, [245, 190, 90]], [24, [234, 100, 30]]];
+    function tempColor(t) {
+      if (t <= TSTOPS[0][0]) return TSTOPS[0][1];
+      for (let i = 1; i < TSTOPS.length; i++) {
+        if (t <= TSTOPS[i][0]) {
+          const [t0, c0] = TSTOPS[i - 1], [t1, c1] = TSTOPS[i];
+          const f = (t - t0) / (t1 - t0);
+          return c0.map((v, j) => Math.round(v + (c1[j] - v) * f));
+        }
+      }
+      return TSTOPS[TSTOPS.length - 1][1];
+    }
+
+    // Tracers: bits of water that show where it is moving
+    const tracers = [];
+    function randomInLake() {
+      for (;;) {
+        const x = 130 + Math.random() * 740;
+        const y = LAKE_SURFACE_Y + 4 + Math.random() * LAKE_DEPTH;
+        if (y < bottomAt(x) - 6) return { x, y };
+      }
+    }
+    for (let i = 0; i < 110; i++) tracers.push(randomInLake());
+
+    const fishes = [
+      { x: 300, y: 500, vx: 24, size: 14 },
+      { x: 550, y: 525, vx: -18, size: 16 },
+      { x: 720, y: 470, vx: 21, size: 12 }
+    ];
+
+    // ==========================================
+    // MAIN LOOP
+    // ==========================================
+    let frame = 0, lastTime = null, acc = 0;
+    function loop() {
+      frame++;
+      const now = performance.now();
+      const dt = lastTime === null ? 0 : Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+
+      acc += dt * DAYS_PER_SEC * 86400;
+      while (acc >= STEP_S) { stepLake(STEP_S); acc -= STEP_S; }
+
+      // Tracer motion: overturning cells inside the stirred layer, near-stillness below / under ice
+      const mixPx = mixLayers * DZ * PX_PER_M;
+      const stir = iceM > 0.005 ? 0.25 * convecting : Math.min(1, 0.25 + windShear + 0.6 * convecting);
+      const speed = 70 * stir;                                          // px/s
+      const nCells = Math.max(1, Math.round(760 / Math.max(mixPx, 70)));
+      const cellW = 760 / nCells;
+      for (const p of tracers) {
+        const d = p.y - LAKE_SURFACE_Y;
+        if (d < mixPx && speed > 1) {
+          const a = Math.PI * (p.x - 120) / cellW, b = Math.PI * d / mixPx;
+          p.x += speed * Math.sin(a) * Math.cos(b) * dt + 30 * stir * (Math.random() - 0.5) * dt;
+          p.y += -speed * (mixPx / cellW) * Math.cos(a) * Math.sin(b) * dt;
+        } else {
+          p.x += (Math.random() - 0.5) * 3 * dt;
+          p.y += (Math.random() - 0.5) * 3 * dt;
+        }
+        if (p.y < LAKE_SURFACE_Y + 3) p.y = LAKE_SURFACE_Y + 3;
+        if (p.y > bottomAt(p.x) - 5 || p.x < 125 || p.x > 875) Object.assign(p, randomInLake());
+      }
+
+      for (const f of fishes) {
+        f.x += f.vx * dt;
+        const floor = bottomAt(f.x) - 12;
+        if (f.y > floor || f.x < 200 || f.x > 800) { f.vx = -f.vx; f.x += f.vx * dt * 2; }
+      }
+
+      if (frame % 8 === 0) updateHUD();
+
+      // ==========================================
+      // CANVAS RENDERING
+      // ==========================================
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // Sky
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, LAKE_SURFACE_Y);
+      if (airTempC <= 0) { skyGrad.addColorStop(0, '#94a3b8'); skyGrad.addColorStop(1, '#e2e8f0'); }
+      else if (airTempC < 12) { skyGrad.addColorStop(0, '#7dd3fc'); skyGrad.addColorStop(1, '#e0f2fe'); }
+      else { skyGrad.addColorStop(0, '#38bdf8'); skyGrad.addColorStop(1, '#fef08a'); }
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // Basin rock
+      const rockGrad = ctx.createLinearGradient(0, 100, 0, V_HEIGHT);
+      rockGrad.addColorStop(0, '#57534e');
+      rockGrad.addColorStop(1, '#1c1917');
+      ctx.fillStyle = rockGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, LAKE_SURFACE_Y);
+      ctx.lineTo(120, LAKE_SURFACE_Y);
+      ctx.quadraticCurveTo(160, LAKE_BOTTOM_Y, 500, LAKE_BOTTOM_Y);
+      ctx.quadraticCurveTo(840, LAKE_BOTTOM_Y, 880, LAKE_SURFACE_Y);
+      ctx.lineTo(V_WIDTH, LAKE_SURFACE_Y);
+      ctx.lineTo(V_WIDTH, V_HEIGHT);
+      ctx.lineTo(0, V_HEIGHT);
+      ctx.closePath();
+      ctx.fill();
+
+      // Shore: snow when freezing, grass otherwise
+      ctx.beginPath();
+      ctx.moveTo(0, LAKE_SURFACE_Y); ctx.lineTo(120, LAKE_SURFACE_Y);
+      ctx.moveTo(880, LAKE_SURFACE_Y); ctx.lineTo(V_WIDTH, LAKE_SURFACE_Y);
+      ctx.strokeStyle = airTempC <= 0 ? '#ffffff' : '#15803d';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+
+      // Water, coloured by the temperature of each layer
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(120, LAKE_SURFACE_Y);
+      ctx.quadraticCurveTo(160, LAKE_BOTTOM_Y, 500, LAKE_BOTTOM_Y);
+      ctx.quadraticCurveTo(840, LAKE_BOTTOM_Y, 880, LAKE_SURFACE_Y);
+      ctx.closePath();
+      ctx.clip();
+
+      const waterGrad = ctx.createLinearGradient(0, LAKE_SURFACE_Y, 0, LAKE_BOTTOM_Y);
+      for (let i = 0; i < N; i++) {
+        const c = tempColor(T[i]);
+        waterGrad.addColorStop((i + 0.5) / N, `rgb(${c[0]}, ${c[1]}, ${c[2]})`);
+      }
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(100, LAKE_SURFACE_Y, 800, LAKE_DEPTH);
+
+      // Thermocline: where temperature changes fastest with depth (only when the lake is layered)
+      let gi = -1, gmax = 0;
+      for (let i = 0; i < N - 1; i++) {
+        const g = Math.abs(T[i] - T[i + 1]) / DZ;
+        if (g > gmax) { gmax = g; gi = i; }
+      }
+      if (gmax > 1 && iceM <= 0.005) {
+        const y = LAKE_SURFACE_Y + (gi + 1) * DZ * PX_PER_M;
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(110, y); ctx.lineTo(890, y); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Moving water
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+      for (const p of tracers) {
+        ctx.beginPath(); ctx.arc(p.x, p.y, 2.3, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Fish
+      for (const f of fishes) {
+        const s = f.vx > 0 ? 1 : -1;
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.ellipse(f.x, f.y, f.size, f.size * 0.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(f.x - s * f.size, f.y);
+        ctx.lineTo(f.x - s * (f.size + 8), f.y - 6);
+        ctx.lineTo(f.x - s * (f.size + 8), f.y + 6);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Ice sheet floating on top (drawn 1.5× thicker than scale so thin ice is visible)
+      if (iceM > 0.005) {
+        const th = Math.max(3, iceM * PX_PER_M * 1.5);
+        const iceGrad = ctx.createLinearGradient(0, LAKE_SURFACE_Y, 0, LAKE_SURFACE_Y + th);
+        iceGrad.addColorStop(0, '#ffffff');
+        iceGrad.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = iceGrad;
+        ctx.fillRect(110, LAKE_SURFACE_Y - 2, 780, th + 2);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(110, LAKE_SURFACE_Y + th); ctx.lineTo(890, LAKE_SURFACE_Y + th); ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    updateHUD();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

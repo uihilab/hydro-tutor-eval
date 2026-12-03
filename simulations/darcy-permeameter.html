@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Darcy Permeameter: Hydraulic Gradient & Conductivity</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .media-selector {
+      display: flex;
+      gap: 6px;
+      background: var(--surface-dim);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--outline);
+    }
+
+    .media-btn {
+      background: transparent;
+      border: none;
+      color: var(--on-surface-variant);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .media-btn.active {
+      background: #fff;
+      color: var(--on-surface);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border: 1px solid var(--primary);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button.primary:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The Darcy Permeameter: Hydraulic Gradient & Conductivity</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Hydraulic Head Loss (Δh)</span>
+        <span class="hud-value" id="hudDeltaH" style="color: var(--chart-1);">18.5 cm</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Hydraulic Gradient (i = Δh/L)</span>
+        <span class="hud-value" id="hudGradient" style="color: var(--on-surface);">0.46</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Discharge Flux (Q)</span>
+        <span class="hud-value" id="hudFlux" style="color: var(--success);">28.4 mL/s</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="media-selector">
+        <button id="btnSand" class="media-btn active">Coarse Sand</button>
+        <button id="btnSilt" class="media-btn">Fine Silt</button>
+        <button id="btnParallel" class="media-btn">Parallel Beds</button>
+        <button id="btnBarrier" class="media-btn">Clay Barrier</button>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Tailwater Spillway Elevation (h₂)</span>
+          <span id="tailVal">32.4 cm</span>
+        </div>
+        <input type="range" id="tailSlider" min="150" max="240" value="230">
+      </div>
+
+      <button id="resetBtn" class="primary">Reset Permeameter</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Constant Coordinates
+    const COL_LEFT = 320;
+    const COL_RIGHT = 680;
+    const COL_TOP = 250;
+    const COL_BOTTOM = 430;
+    const COL_LEN_CM = 40.0; // Core length L = 40 cm
+
+    // Simulation States
+    let h1_Y = 130; // Inflow head level (draggable)
+    let h2_Y = 230; // Tailwater overflow level (kept above the column top so the soil stays saturated)
+    let isDraggingH1 = false;
+
+    // Soil Package Types: 0: Sand, 1: Silt, 2: Parallel Beds, 3: Clay Barrier
+    let soilMode = 0;
+    // Typical hydraulic conductivity K (cm/s) and porosity n
+    const SOIL = {
+      sand: { K: 1e-1, n: 0.35 },
+      silt: { K: 1e-4, n: 0.45 },
+      clay: { K: 1e-7, n: 0.45 },
+    };
+    const CM_PER_PX = 0.12;                                  // vertical drawing scale
+    const DIAM_CM = (COL_BOTTOM - COL_TOP) * CM_PER_PX;       // 21.6 cm column
+    const AREA_CM2 = Math.PI * DIAM_CM * DIAM_CM / 4;         // ~366 cm2
+    const CM_PER_PX_X = COL_LEN_CM / (COL_RIGHT - COL_LEFT);  // along the column
+    const CLAY_X0 = 480, CLAY_X1 = 520;                       // clay barrier position
+    const headCm = (y) => (500 - y) * CM_PER_PX;              // height above the lab datum
+
+    // Soil segments along the column (series) for the current mode
+    function segments() {
+      if (soilMode === 3) {
+        return [
+          { x0: COL_LEFT, x1: CLAY_X0, s: SOIL.sand },
+          { x0: CLAY_X0, x1: CLAY_X1, s: SOIL.clay },
+          { x0: CLAY_X1, x1: COL_RIGHT, s: SOIL.sand },
+        ];
+      }
+      return [{ x0: COL_LEFT, x1: COL_RIGHT, s: soilMode === 1 ? SOIL.silt : SOIL.sand }];
+    }
+    // Darcy's law. Series layers: resistance L/K adds up. Parallel beds: each half carries K*A*i.
+    function darcy() {
+      const dh = Math.max(0, headCm(h1_Y) - headCm(h2_Y));
+      const i = dh / COL_LEN_CM;
+      if (soilMode === 2) {
+        const qTop = SOIL.sand.K * i, qBot = SOIL.silt.K * i;   // Darcy flux (cm/s) in each bed
+        return { dh, i, Q: (qTop + qBot) * AREA_CM2 / 2, qTop, qBot };
+      }
+      const segs = segments();
+      const resist = segs.reduce((r, g) => r + (g.x1 - g.x0) * CM_PER_PX_X / g.s.K, 0);
+      const q = dh / resist; // same flux through every slice
+      return { dh, i, Q: q * AREA_CM2, q };
+    }
+    // Head (as a screen y) at position x inside the column
+    function headYAt(x) {
+      const d = darcy();
+      if (soilMode !== 3) return h1_Y + (x - COL_LEFT) / (COL_RIGHT - COL_LEFT) * (h2_Y - h1_Y);
+      let lost = 0;
+      for (const g of segments()) {
+        const len = Math.max(0, Math.min(x, g.x1) - g.x0) * CM_PER_PX_X;
+        lost += d.q * len / g.s.K;
+      }
+      return h1_Y + lost / CM_PER_PX;
+    }
+    const fmtQ = (Q) => (Q >= 0.1 ? Q.toFixed(1) : Q >= 0.01 ? Q.toFixed(3) : Q.toExponential(1));
+
+    // Piezometer Locations (x positions along core)
+    const piezometers = [
+      { x: 380, label: "P₁" },
+      { x: 500, label: "P₂" },
+      { x: 620, label: "P₃" }
+    ];
+
+    // Tracer Particles for Flow Velocity
+    const tracers = [];
+    for (let i = 0; i < 80; i++) {
+      tracers.push({
+        x: COL_LEFT + Math.random() * (COL_RIGHT - COL_LEFT),
+        y: COL_TOP + 12 + Math.random() * (COL_BOTTOM - COL_TOP - 24),
+        speed: 1.0
+      });
+    }
+
+    function updateHUD() {
+      const d = darcy();
+      document.getElementById('hudDeltaH').textContent = `${d.dh.toFixed(1)} cm`;
+      document.getElementById('hudGradient').textContent = `${d.i.toFixed(2)}`;
+      document.getElementById('hudFlux').textContent = `${fmtQ(d.Q)} mL/s`;
+      document.getElementById('tailVal').textContent = `${((500 - h2_Y) * 0.12).toFixed(1)} cm`;
+    }
+
+    // Direct Canvas Interaction for Inflow Head Reservoir
+    canvas.addEventListener('mousedown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * V_WIDTH;
+      const y = ((e.clientY - rect.top) / rect.height) * V_HEIGHT;
+
+      if (x >= 80 && x <= 260 && Math.abs(y - h1_Y) < 30) {
+        isDraggingH1 = true;
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDraggingH1) return;
+      const rect = canvas.getBoundingClientRect();
+      const y = ((e.clientY - rect.top) / rect.height) * V_HEIGHT;
+      h1_Y = Math.max(70, Math.min(h2_Y - 10, y));
+      updateHUD();
+    });
+
+    window.addEventListener('mouseup', () => isDraggingH1 = false);
+
+    // Touch Support
+    canvas.addEventListener('touchstart', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.touches[0].clientX - rect.left) / rect.width) * V_WIDTH;
+      const y = ((e.touches[0].clientY - rect.top) / rect.height) * V_HEIGHT;
+
+      if (x >= 80 && x <= 260 && Math.abs(y - h1_Y) < 40) {
+        isDraggingH1 = true;
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!isDraggingH1) return;
+      const rect = canvas.getBoundingClientRect();
+      const y = ((e.touches[0].clientY - rect.top) / rect.height) * V_HEIGHT;
+      h1_Y = Math.max(70, Math.min(h2_Y - 10, y));
+      updateHUD();
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => isDraggingH1 = false);
+
+    // Media Buttons
+    const mediaBtns = [
+      document.getElementById('btnSand'),
+      document.getElementById('btnSilt'),
+      document.getElementById('btnParallel'),
+      document.getElementById('btnBarrier')
+    ];
+
+    mediaBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => {
+        mediaBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        soilMode = idx;
+        updateHUD();
+      });
+    });
+
+    document.getElementById('tailSlider').addEventListener('input', (e) => {
+      h2_Y = parseInt(e.target.value);
+      if (h1_Y >= h2_Y - 5) h1_Y = h2_Y - 10;
+      updateHUD();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      h1_Y = 130;
+      h2_Y = 230;
+      soilMode = 0;
+      mediaBtns.forEach((b, i) => b.classList.toggle('active', i === 0));
+      document.getElementById('tailSlider').value = 230;
+      updateHUD();
+    });
+
+    // Tracers move at the pore velocity v = q / n, shown 60x faster than real time
+    const TIME_SPEEDUP = 60;
+    let frame = 0;
+    let lastTime = null;
+    function loop() {
+      frame++;
+      const now = performance.now();
+      const dt = lastTime === null ? 0 : Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const d = darcy();
+      for (let p of tracers) {
+        let v; // cm/s
+        if (soilMode === 2) {
+          const top = p.y < (COL_TOP + COL_BOTTOM) / 2;
+          v = top ? d.qTop / SOIL.sand.n : d.qBot / SOIL.silt.n;
+        } else {
+          const g = segments().find((g) => p.x >= g.x0 && p.x < g.x1) || segments()[0];
+          v = d.q / g.s.n; // the same flux passes every slice, so water never piles up
+        }
+        p.x += v * TIME_SPEEDUP * dt / CM_PER_PX_X;
+        if (p.x > COL_RIGHT) {
+          p.x = COL_LEFT;
+          p.y = COL_TOP + 12 + Math.random() * (COL_BOTTOM - COL_TOP - 24);
+        }
+      }
+      if (frame % 10 === 0) updateHUD();
+
+      // ==========================================
+      // CANVAS RENDERING
+      // ==========================================
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // Lab Background
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // 1. Upstream Constant-Head Reservoir Tank (Left)
+      const TANK_LEFT_X = 100;
+      const TANK_WIDTH = 130;
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.65)';
+      ctx.fillRect(TANK_LEFT_X, h1_Y, TANK_WIDTH, 480 - h1_Y);
+
+      // Upstream Water Surface
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(TANK_LEFT_X, h1_Y);
+      ctx.lineTo(TANK_LEFT_X + TANK_WIDTH, h1_Y);
+      ctx.stroke();
+
+      // Overflow Spillway Lip (Maintains Constant Head h1)
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(TANK_LEFT_X + TANK_WIDTH, h1_Y, 20, 10);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(TANK_LEFT_X + TANK_WIDTH + 14, h1_Y + 10, 6, 470 - (h1_Y + 10));
+
+      // Tank Walls
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(TANK_LEFT_X, 60, TANK_WIDTH, 420);
+
+      // Draggable Handle on Upstream Head
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(TANK_LEFT_X + TANK_WIDTH / 2, h1_Y, isDraggingH1 ? 12 : 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.font = 'bold 10.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`▲ DRAG h₁ = ${headCm(h1_Y).toFixed(1)} cm`, TANK_LEFT_X + TANK_WIDTH / 2, h1_Y - 14);
+
+      // 2. Downstream Tailwater Tank (Right)
+      const TAIL_X = 740;
+      const TAIL_WIDTH = 140;
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.65)';
+      ctx.fillRect(TAIL_X, h2_Y, TAIL_WIDTH, 480 - h2_Y);
+
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(TAIL_X, h2_Y);
+      ctx.lineTo(TAIL_X + TAIL_WIDTH, h2_Y);
+      ctx.stroke();
+
+      // Tailwater Spillway Lip
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(TAIL_X + TAIL_WIDTH - 15, h2_Y, 25, 10);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(TAIL_X + TAIL_WIDTH + 4, h2_Y + 10, 6, 470 - (h2_Y + 10));
+
+      // Tank Walls
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(TAIL_X, 120, TAIL_WIDTH, 360);
+
+      // 3. Connecting Pipe Conduits
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.7)';
+      // Tank to Core
+      ctx.fillRect(TANK_LEFT_X + TANK_WIDTH, 310, COL_LEFT - (TANK_LEFT_X + TANK_WIDTH), 60);
+      // Core to Tailwater
+      ctx.fillRect(COL_RIGHT, 310, TAIL_X - COL_RIGHT, 60);
+
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(TANK_LEFT_X + TANK_WIDTH, 310, COL_LEFT - (TANK_LEFT_X + TANK_WIDTH), 60);
+      ctx.strokeRect(COL_RIGHT, 310, TAIL_X - COL_RIGHT, 60);
+
+      // 4. Permeameter Soil Core Cylinder
+      ctx.save();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(COL_LEFT, COL_TOP, COL_RIGHT - COL_LEFT, COL_BOTTOM - COL_TOP);
+
+      // Render Specific Soil Strata
+      if (soilMode === 0) {
+        // Uniform Coarse Sand
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(COL_LEFT, COL_TOP, COL_RIGHT - COL_LEFT, COL_BOTTOM - COL_TOP);
+      } else if (soilMode === 1) {
+        // Fine Silt Matrix
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(COL_LEFT, COL_TOP, COL_RIGHT - COL_LEFT, COL_BOTTOM - COL_TOP);
+      } else if (soilMode === 2) {
+        // Parallel Beds (High-K Sand over Low-K Silt)
+        const midY = (COL_TOP + COL_BOTTOM) / 2;
+        ctx.fillStyle = '#fde047'; // Sand
+        ctx.fillRect(COL_LEFT, COL_TOP, COL_RIGHT - COL_LEFT, midY - COL_TOP);
+        ctx.fillStyle = '#b45309'; // Silt
+        ctx.fillRect(COL_LEFT, midY, COL_RIGHT - COL_LEFT, COL_BOTTOM - midY);
+
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(COL_LEFT, midY);
+        ctx.lineTo(COL_RIGHT, midY);
+        ctx.stroke();
+      } else if (soilMode === 3) {
+        // Perpendicular Clay Barrier Lens
+        ctx.fillStyle = '#fde047'; // Sand matrix
+        ctx.fillRect(COL_LEFT, COL_TOP, COL_RIGHT - COL_LEFT, COL_BOTTOM - COL_TOP);
+
+        ctx.fillStyle = '#78350f'; // Dense clay aquitard
+        ctx.fillRect(CLAY_X0, COL_TOP, CLAY_X1 - CLAY_X0, COL_BOTTOM - COL_TOP);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText("CLAY", 486, 345);
+      }
+
+      // 5. Flow Velocity Particle Tracers
+      ctx.fillStyle = '#0284c7';
+      for (let p of tracers) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Porous Screen End Plates (Grit Filters)
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(COL_LEFT - 6, COL_TOP - 4, 8, (COL_BOTTOM - COL_TOP) + 8);
+      ctx.fillRect(COL_RIGHT - 2, COL_TOP - 4, 8, (COL_BOTTOM - COL_TOP) + 8);
+
+      // Glass Cylinder Outline
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(COL_LEFT, COL_TOP, COL_RIGHT - COL_LEFT, COL_BOTTOM - COL_TOP);
+      ctx.restore();
+
+      // 6. Vertical Manometer / Piezometer Tubes
+      piezometers.forEach((p, idx) => {
+
+        // Head at the piezometer from Darcy's law along the column
+        const headAtX_Y = headYAt(p.x);
+
+        // Glass tube
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.4)';
+        ctx.fillRect(p.x - 7, 70, 14, COL_TOP - 70);
+
+        // Water column inside piezometer
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(p.x - 6, headAtX_Y, 12, COL_TOP - headAtX_Y);
+
+        // Water level meniscus
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x - 6, headAtX_Y);
+        ctx.lineTo(p.x + 6, headAtX_Y);
+        ctx.stroke();
+
+        // Glass tube walls
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(p.x - 7, 70, 14, COL_TOP - 70);
+
+        // Label
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.label, p.x, 62);
+      });
+
+      // 7. Hydraulic Grade Line (HGL) Dashed Dashpot
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      // Head is (almost) not lost in the wide pipes: flat to the column, down through the soil, flat again
+      ctx.moveTo(TANK_LEFT_X + TANK_WIDTH, h1_Y);
+      for (let x = COL_LEFT; x <= COL_RIGHT; x += 4) ctx.lineTo(x, headYAt(x));
+      ctx.lineTo(TAIL_X, h2_Y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#ef4444';
+      ctx.font = 'bold 10.5px sans-serif';
+      ctx.fillText("Hydraulic Grade Line (HGL slope = i)", 500, (h1_Y + h2_Y) / 2 - 12);
+      ctx.restore();
+
+      // Hydraulic Gradient Annotation
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("POROUS MEDIA CORE (Length L = 40 cm)", 500, COL_BOTTOM + 25);
+
+      // Core Governing Law Banner
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("DARCY'S LAW:   Q = -K · A · (dh/dl)   ➔   Specific Discharge q = K · i", 500, 32);
+
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    updateHUD();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+comparison,words_per_text,n,metric,a,a_value,b,b_value,difference,p_value
+HydroLLM,100,189,distinct_1,HydroTutor answers,0.1405,closed-book answers,0.1444,-0.0039,0.198
+HydroLLM,100,189,distinct_2,HydroTutor answers,0.653,closed-book answers,0.6494,0.0036,0.618
+HydroLLM,100,189,self_bleu_4,HydroTutor answers,0.2263,closed-book answers,0.2355,-0.0091,0.375
+HydroLLM,20,196,distinct_1,HydroTutor answers,0.2936,reference answers,0.2923,0.0014,0.846
+HydroLLM,20,196,distinct_2,HydroTutor answers,0.805,reference answers,0.7972,0.0079,0.429
+HydroLLM,20,196,self_bleu_4,HydroTutor answers,0.1398,reference answers,0.1117,0.0281,0.025

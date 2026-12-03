@@ -1,0 +1,21 @@
+id,hydrollm_id,outcome,turn_kind,lesson_words,similarity,similarity_floor,grounded,support_prob,sentences
+tpl_lesson_00,hydrollm_book_0060,answered,lesson,1071.0,0.6103,0.3635,0.4865,0.4969,74.0
+tpl_lesson_01,hydrollm_book_0185,answered,lesson,1189.0,0.7206,0.167,0.5224,0.5291,67.0
+tpl_lesson_02,hydrollm_book_0083,answered,lesson,1238.0,0.7749,0.5581,0.6517,0.6512,89.0
+tpl_lesson_03,hydrollm_book_0032,answered,lesson,1078.0,0.837,0.4291,0.6508,0.6405,63.0
+tpl_lesson_04,hydrollm_book_0147,answered,lesson,1060.0,0.7591,0.2737,0.7344,0.6854,64.0
+tpl_lesson_05,hydrollm_book_0154,answered,lesson,866.0,0.7571,0.4166,0.7308,0.6888,52.0
+tpl_lesson_06,hydrollm_book_0169,answered,lesson,1070.0,0.8428,0.3007,0.4912,0.508,57.0
+tpl_lesson_07,hydrollm_book_0135,answered,lesson,1415.0,0.6482,0.349,0.7045,0.6706,88.0
+tpl_lesson_08,hydrollm_book_0130,answered,lesson,849.0,0.851,0.4775,0.5455,0.5541,55.0
+tpl_lesson_09,hydrollm_book_0134,answered,lesson,1326.0,0.7035,0.3277,0.5464,0.5746,97.0
+tpl_lesson_10,hydrollm_book_0099,answered,lesson,1002.0,0.6718,0.3987,0.5362,0.5208,69.0
+tpl_lesson_11,hydrollm_book_0111,answered,lesson,1102.0,0.8022,0.4273,0.5942,0.5606,69.0
+tpl_lesson_12,hydrollm_book_0064,answered,lesson,910.0,0.3633,0.3562,0.5789,0.5796,57.0
+tpl_lesson_13,hydrollm_book_0035,answered,lesson,1533.0,0.7176,0.5396,0.6701,0.6391,97.0
+tpl_lesson_14,hydrollm_book_0036,answered,lesson,1083.0,0.6747,0.3823,0.6571,0.6134,70.0
+tpl_lesson_15,hydrollm_article_1131,answered,lesson,1142.0,0.6712,0.2782,0.6538,0.6145,78.0
+tpl_lesson_16,hydrollm_article_1018,answered,lesson,1220.0,0.6752,0.5593,0.5465,0.5648,86.0
+tpl_lesson_17,hydrollm_article_1214,answered,lesson,1439.0,0.7228,0.411,0.3099,0.391,71.0
+tpl_lesson_18,hydrollm_article_1116,declined: coverage check,not_covered,,,,,,
+tpl_lesson_19,hydrollm_article_0980,answered,lesson,1267.0,0.6899,0.245,0.6747,0.6647,83.0

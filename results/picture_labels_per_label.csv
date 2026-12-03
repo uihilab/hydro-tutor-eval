@@ -1,0 +1,647 @@
+id,where,label,label_exact,label_ned,ocr_text
+hydrollm_article_0061,s1.1,Tax credits,True,1.0,Public awareness | Public awareness | Grants | Tax credits | Grants | Tax credits
+hydrollm_article_0061,s1.1,Public awareness,True,1.0,Public awareness | Public awareness | Grants | Tax credits | Grants | Tax credits
+hydrollm_article_0061,s1.1,Grants,True,1.0,Public awareness | Public awareness | Grants | Tax credits | Grants | Tax credits
+hydrollm_article_0061,s3.1,Buffer strips,True,1.0,Buffer strips | Cover crops | Fertlllzer reduction
+hydrollm_article_0061,s3.1,Cover crops,True,1.0,Buffer strips | Cover crops | Fertlllzer reduction
+hydrollm_article_0061,s3.1,Fertilizer reduction,False,0.9,Buffer strips | Cover crops | Fertlllzer reduction
+hydrollm_article_0061,s4.1,Desalination,True,1.0,Desalination | Freshwater | output | Freshwater | output | Energy | use | Seawater | input | Energy use
+hydrollm_article_0061,s4.1,Energy use,True,1.0,Desalination | Freshwater | output | Freshwater | output | Energy | use | Seawater | input | Energy use
+hydrollm_article_0061,s4.1,Freshwater output,True,1.0,Desalination | Freshwater | output | Freshwater | output | Energy | use | Seawater | input | Energy use
+hydrollm_article_0066,s1.1,Surface runoff,True,1.0,Surface runofff | Inflltration | Aqulfer
+hydrollm_article_0066,s1.1,Infiltration,False,0.9166666666666666,Surface runofff | Inflltration | Aqulfer
+hydrollm_article_0066,s1.1,Aquifer,False,0.8571428571428572,Surface runofff | Inflltration | Aqulfer
+hydrollm_article_0070,s1.1,Fluorine dissolution,True,1.0,High pH | High pH | Fluorine | dissolution | Groundwater | flow
+hydrollm_article_0070,s1.1,High pH,True,1.0,High pH | High pH | Fluorine | dissolution | Groundwater | flow
+hydrollm_article_0070,s1.1,Groundwater flow,True,1.0,High pH | High pH | Fluorine | dissolution | Groundwater | flow
+hydrollm_article_0094,s1.1,Infiltration,False,0.8333333333333334,Runoff | Inflitration
+hydrollm_article_0094,s1.1,Runoff,True,1.0,Runoff | Inflitration
+hydrollm_article_0099,s1.1,Infiltration,False,0.9166666666666666,Inflltration | Runoff
+hydrollm_article_0099,s1.1,Runoff,True,1.0,Inflltration | Runoff
+hydrollm_article_0099,s2.1,Evaporation,True,1.0,Rain | Transpiration | Evaporation | Inflltration
+hydrollm_article_0099,s2.1,Transpiration,True,1.0,Rain | Transpiration | Evaporation | Inflltration
+hydrollm_article_0099,s2.1,Infiltration,False,0.9166666666666666,Rain | Transpiration | Evaporation | Inflltration
+hydrollm_article_0105,s1.1,Tritium,True,1.0,Age of Water | Tritium | Arttitoo Water | Radiocarbon
+hydrollm_article_0105,s1.1,Radiocarbon,True,1.0,Age of Water | Tritium | Arttitoo Water | Radiocarbon
+hydrollm_article_0105,s1.1,Age of Water,True,1.0,Age of Water | Tritium | Arttitoo Water | Radiocarbon
+hydrollm_article_0131,s1.2,Surface water,True,1.0,Surface water | Water table | Groundwater level
+hydrollm_article_0131,s1.2,Groundwater level,True,1.0,Surface water | Water table | Groundwater level
+hydrollm_article_0131,s1.2,Water table,True,1.0,Surface water | Water table | Groundwater level
+hydrollm_article_0133,s1.1,Stormwater inflow,True,1.0,Stormwater inflow | Wetland : | storage | Slowed | river | 'discharge
+hydrollm_article_0133,s1.1,Wetland storage,False,0.4666666666666667,Stormwater inflow | Wetland : | storage | Slowed | river | 'discharge
+hydrollm_article_0133,s1.1,Slowed river discharge,True,1.0,Stormwater inflow | Wetland : | storage | Slowed | river | 'discharge
+hydrollm_article_0141,s1.1,Infiltration,False,0.9166666666666666,Runoff | Inflltration
+hydrollm_article_0141,s1.1,Runoff,True,1.0,Runoff | Inflltration
+hydrollm_article_0153,s1.1,Fossil water,True,1.0,Fossil water | Delayed response
+hydrollm_article_0153,s1.1,Delayed response,True,1.0,Fossil water | Delayed response
+hydrollm_article_0169,s1.1,Las Vegas,True,1.0,Seattle | Rainfall deficit | Las Vegas
+hydrollm_article_0169,s1.1,Seattle,True,1.0,Seattle | Rainfall deficit | Las Vegas
+hydrollm_article_0169,s1.1,Rainfall deficit,True,1.0,Seattle | Rainfall deficit | Las Vegas
+hydrollm_article_0174,s1.1,Infiltration,False,0.8333333333333334,Inflitration | Runoff
+hydrollm_article_0174,s1.1,Runoff,True,1.0,Inflitration | Runoff
+hydrollm_article_0179,s1.1,Water table,True,1.0,Recharge zone | Water table | Recharge zone | Drought impact
+hydrollm_article_0179,s1.1,Recharge zone,True,1.0,Recharge zone | Water table | Recharge zone | Drought impact
+hydrollm_article_0179,s1.1,Drought impact,True,1.0,Recharge zone | Water table | Recharge zone | Drought impact
+hydrollm_article_0204,s1.1,Pumping well,True,1.0,Pumping well | Cone of | depression | Lowered water table
+hydrollm_article_0204,s1.1,Cone of depression,True,1.0,Pumping well | Cone of | depression | Lowered water table
+hydrollm_article_0204,s1.1,Lowered water table,True,1.0,Pumping well | Cone of | depression | Lowered water table
+hydrollm_article_0246,s1.1,Dissolved contaminants,False,0.5,Volatile | components | Dissolved | contaminents
+hydrollm_article_0246,s1.1,Volatile components,True,1.0,Volatile | components | Dissolved | contaminents
+hydrollm_article_0261,s1.1,Healthy crops,True,1.0,Healthy crops | Drought-stressed crops
+hydrollm_article_0261,s1.1,Drought-stressed crops,True,1.0,Healthy crops | Drought-stressed crops
+hydrollm_article_0263,s1.1,Fertilizer,True,1.0,Fertilizer | Runoff | Groundwater
+hydrollm_article_0263,s1.1,Runoff,True,1.0,Fertilizer | Runoff | Groundwater
+hydrollm_article_0263,s1.1,Groundwater,True,1.0,Fertilizer | Runoff | Groundwater
+hydrollm_article_0263,s1.2,Septic Tank,True,1.0,Septic Tank | Runoff | Groundwater
+hydrollm_article_0263,s1.2,Groundwater,True,1.0,Septic Tank | Runoff | Groundwater
+hydrollm_article_0263,s1.2,Runoff,True,1.0,Septic Tank | Runoff | Groundwater
+hydrollm_article_0271,s1.1,NAO Phase,True,1.0,NAO Phase | Westerly Wind | Shlft | Storm Track | Shlft | Precipitation | Change | Drought | Risk | TRA
+hydrollm_article_0271,s1.1,Precipitation Change,True,1.0,NAO Phase | Westerly Wind | Shlft | Storm Track | Shlft | Precipitation | Change | Drought | Risk | TRA
+hydrollm_article_0271,s1.1,Drought Risk,True,1.0,NAO Phase | Westerly Wind | Shlft | Storm Track | Shlft | Precipitation | Change | Drought | Risk | TRA
+hydrollm_article_0276,s1.1,Snow Line,True,1.0,Enon-Snow Event | Rain-Line | # | Rain-snow (ransllion elevation | * | Snow Line | * | #
+hydrollm_article_0276,s1.1,Rain Line,False,0.8888888888888888,Enon-Snow Event | Rain-Line | # | Rain-snow (ransllion elevation | * | Snow Line | * | #
+hydrollm_article_0276,s1.1,Rain-on-Snow Event,False,0.8125,Enon-Snow Event | Rain-Line | # | Rain-snow (ransllion elevation | * | Snow Line | * | #
+hydrollm_article_0289,s1.1,Silt,True,1.0,Rainwater runoff | Silt | Organic matter
+hydrollm_article_0289,s1.1,Organic matter,True,1.0,Rainwater runoff | Silt | Organic matter
+hydrollm_article_0289,s1.1,Rainwater runoff,True,1.0,Rainwater runoff | Silt | Organic matter
+hydrollm_article_0322,s1.1,Drip Irrigation,True,1.0,Drip Irrigation | Direct to Roots
+hydrollm_article_0322,s1.1,Direct to Roots,True,1.0,Drip Irrigation | Direct to Roots
+hydrollm_article_0347,s1.1,Surface runoff,False,0.5,runoff | No infiltration | Surface
+hydrollm_article_0347,s1.1,No infiltration,True,1.0,runoff | No infiltration | Surface
+hydrollm_article_0369,s1.1,Infiltration,False,0.9166666666666666,Inflltration | Surface runofff | Transit time
+hydrollm_article_0369,s1.1,Surface runoff,True,1.0,Inflltration | Surface runofff | Transit time
+hydrollm_article_0369,s1.1,Transit time,True,1.0,Inflltration | Surface runofff | Transit time
+hydrollm_article_0385,s3.2,Deposition,True,1.0,Dam | Deposition | Floodplain
+hydrollm_article_0385,s3.2,Floodplain,True,1.0,Dam | Deposition | Floodplain
+hydrollm_article_0385,s3.2,Dam,True,1.0,Dam | Deposition | Floodplain
+hydrollm_article_0404,s1.1,Buffer Strip,True,1.0,Buffer Strip | Cover Crops
+hydrollm_article_0404,s1.1,Cover Crops,True,1.0,Buffer Strip | Cover Crops
+hydrollm_article_0415,s1.1,Nitrogen fixation,True,1.0,Nz | Nitrogen fixation | Nitrates | Plant uptake
+hydrollm_article_0415,s1.1,Nitrates,True,1.0,Nz | Nitrogen fixation | Nitrates | Plant uptake
+hydrollm_article_0415,s1.1,Plant uptake,True,1.0,Nz | Nitrogen fixation | Nitrates | Plant uptake
+hydrollm_article_0415,s2.2,Fertilizer,True,1.0,Fertilizer | Precipitation | Manure | Runoff
+hydrollm_article_0415,s2.2,Manure,True,1.0,Fertilizer | Precipitation | Manure | Runoff
+hydrollm_article_0415,s2.2,Runoff,True,1.0,Fertilizer | Precipitation | Manure | Runoff
+hydrollm_article_0415,s3.1,Fertilizer,True,1.0,Fertilizer | Leaching | Groundwater
+hydrollm_article_0415,s3.1,Leaching,True,1.0,Fertilizer | Leaching | Groundwater
+hydrollm_article_0415,s3.1,Groundwater,True,1.0,Fertilizer | Leaching | Groundwater
+hydrollm_article_0415,s3.2,Irrigation,True,1.0,Irrigation | Nitrate | movement | Aquifer
+hydrollm_article_0415,s3.2,Nitrate movement,True,1.0,Irrigation | Nitrate | movement | Aquifer
+hydrollm_article_0415,s3.2,Aquifer,True,1.0,Irrigation | Nitrate | movement | Aquifer
+hydrollm_article_0416,s1.1,Snowmelt,True,1.0,Snowmelt | Streambed | Dry'
+hydrollm_article_0416,s1.1,Dry Streambed,False,0.6923076923076923,Snowmelt | Streambed | Dry'
+hydrollm_article_0422,s1.1,Natural Peak,True,1.0,Natural Peak | Smoothed Release
+hydrollm_article_0422,s1.1,Smoothed Release,True,1.0,Natural Peak | Smoothed Release
+hydrollm_article_0424,s1.1,Infiltration,False,0.8333333333333334,Inflitration | Runoff
+hydrollm_article_0424,s1.1,Runoff,True,1.0,Inflitration | Runoff
+hydrollm_article_0427,s1.1,Cottonwood trees,True,1.0,Cottonwood trees | Seep | Spring | Spring | Seep
+hydrollm_article_0427,s1.1,Spring,True,1.0,Cottonwood trees | Seep | Spring | Spring | Seep
+hydrollm_article_0427,s1.1,Seep,True,1.0,Cottonwood trees | Seep | Spring | Spring | Seep
+hydrollm_article_0431,s1.1,Runoff,True,1.0,Impervious surface | Runoff | Sediment | Runoff | Sediment
+hydrollm_article_0431,s1.1,Sediment,True,1.0,Impervious surface | Runoff | Sediment | Runoff | Sediment
+hydrollm_article_0431,s1.1,Impervious surface,True,1.0,Impervious surface | Runoff | Sediment | Runoff | Sediment
+hydrollm_article_0440,s1.1,Similarity Window,False,0.8823529411764706,Simllarity Wlndow | Simllartly Window | Flood Patiem Malch | Flood Paliern Malch
+hydrollm_article_0440,s1.1,Flood Pattern Match,False,0.8421052631578947,Simllarity Wlndow | Simllartly Window | Flood Patiem Malch | Flood Paliern Malch
+hydrollm_article_0467,s1.1,Acidic runoff,True,1.0,Acidic runoff | Groundwater | Heavy metal | contamination
+hydrollm_article_0467,s1.1,Heavy metal contamination,True,1.0,Acidic runoff | Groundwater | Heavy metal | contamination
+hydrollm_article_0467,s1.1,Groundwater,True,1.0,Acidic runoff | Groundwater | Heavy metal | contamination
+hydrollm_article_0482,s1.1,Recharge area,True,1.0,Recharge area | Drainage | slope
+hydrollm_article_0482,s1.1,Drainage slope,True,1.0,Recharge area | Drainage | slope
+hydrollm_article_0486,s1.1,Storage,True,1.0,Storage | Inflitration
+hydrollm_article_0486,s1.1,Infiltration,False,0.8333333333333334,Storage | Inflitration
+hydrollm_article_0532,s1.1,Soil compaction,True,1.0,Soil compaction | Soil compaction | Reduced storage
+hydrollm_article_0532,s1.1,Reduced storage,True,1.0,Soil compaction | Soil compaction | Reduced storage
+hydrollm_article_0563,s1.1,Local Drain Direction,True,1.0,Local Drain Direction | Nearest Drainage
+hydrollm_article_0563,s1.1,Nearest Drainage,True,1.0,Local Drain Direction | Nearest Drainage
+hydrollm_article_0565,s1.1,Infiltration,True,1.0,Infiltration | Permeability
+hydrollm_article_0565,s1.1,Permeability,True,1.0,Infiltration | Permeability
+hydrollm_article_0619,s1.1,Normal Rain,True,1.0,Normal Rain | Heavy Rain | Flash Flood
+hydrollm_article_0619,s1.1,Heavy Rain,True,1.0,Normal Rain | Heavy Rain | Flash Flood
+hydrollm_article_0619,s1.1,Flash Flood,True,1.0,Normal Rain | Heavy Rain | Flash Flood
+hydrollm_article_0620,s1.1,Infiltration,True,1.0,Runoff | Infiltration
+hydrollm_article_0620,s1.1,Runoff,True,1.0,Runoff | Infiltration
+hydrollm_article_0634,s1.1,Infiltration,False,0.8333333333333334,Storage | Slorage | Inflitration | QUomi  | runoff | Slow | runoff
+hydrollm_article_0634,s1.1,Slow runoff,True,1.0,Storage | Slorage | Inflitration | QUomi  | runoff | Slow | runoff
+hydrollm_article_0634,s1.1,Storage,True,1.0,Storage | Slorage | Inflitration | QUomi  | runoff | Slow | runoff
+hydrollm_article_0634,s2.2,Peak delay,False,0.5,Peak | wave | delay | Flood | spreading
+hydrollm_article_0634,s2.2,Flood wave spreading,False,0.44999999999999996,Peak | wave | delay | Flood | spreading
+hydrollm_article_0634,s3.2,Sediment removal,False,0.5,Dnicbat | Sediment - | removal | Pollutant | fiIltration
+hydrollm_article_0634,s3.2,Pollutant filtration,False,0.44999999999999996,Dnicbat | Sediment - | removal | Pollutant | fiIltration
+hydrollm_article_0634,s4.1,Impervious surface,True,1.0,Forested area | Impervious | surface | Foreepeseed | area | Green | inirstructure
+hydrollm_article_0634,s4.1,Green infrastructure,False,0.6,Forested area | Impervious | surface | Foreepeseed | area | Green | inirstructure
+hydrollm_article_0634,s4.1,Forested area,True,1.0,Forested area | Impervious | surface | Foreepeseed | area | Green | inirstructure
+hydrollm_article_0711,s1.1,Storm recharge,True,1.0,Storm recharge | Dry season drop | Storm recharge | Dry season drop
+hydrollm_article_0711,s1.1,Dry season drop,True,1.0,Storm recharge | Dry season drop | Storm recharge | Dry season drop
+hydrollm_article_0720,s1.1,Infiltration,False,0.8333333333333334,Runoff | Inflitration
+hydrollm_article_0720,s1.1,Runoff,True,1.0,Runoff | Inflitration
+hydrollm_article_0741,s1.1,Infiltration,False,0.9230769230769231,Infliltration | Runoff
+hydrollm_article_0741,s1.1,Runoff,True,1.0,Infliltration | Runoff
+hydrollm_article_0741,s2.2,Infiltration,False,0.8333333333333334,Inflitration | Runoff
+hydrollm_article_0741,s2.2,Runoff,True,1.0,Inflitration | Runoff
+hydrollm_article_0741,s4.2,Evaporation,True,1.0,Transpiration | Transpiration | Evaporation
+hydrollm_article_0741,s4.2,Transpiration,True,1.0,Transpiration | Transpiration | Evaporation
+hydrollm_article_0762,s1.2,La Niña,False,0.8571428571428572,La Nina | Neutral | Increased | Precipitation | Stronger | Winds
+hydrollm_article_0762,s1.2,Stronger Winds,True,1.0,La Nina | Neutral | Increased | Precipitation | Stronger | Winds
+hydrollm_article_0762,s1.2,Increased Precipitation,True,1.0,La Nina | Neutral | Increased | Precipitation | Stronger | Winds
+hydrollm_article_0768,s1.1,Sediment,True,1.0,Nutrients | Oils | Sediment
+hydrollm_article_0768,s1.1,Oils,True,1.0,Nutrients | Oils | Sediment
+hydrollm_article_0768,s1.1,Nutrients,True,1.0,Nutrients | Oils | Sediment
+hydrollm_article_0768,s2.2,Algal bloom,True,1.0,Algal bloom | Low DO
+hydrollm_article_0768,s2.2,Low DO,True,1.0,Algal bloom | Low DO
+hydrollm_article_0768,s3.2,pH 6.0,True,1.0,pH 7.0 | pH 6.0
+hydrollm_article_0768,s3.2,pH 7.0,True,1.0,pH 7.0 | pH 6.0
+hydrollm_article_0768,s4.2,Runoff,True,1.0,Runoff | Sediment
+hydrollm_article_0768,s4.2,Sediment,True,1.0,Runoff | Sediment
+hydrollm_article_0861,s1.1,Permeability,True,1.0,Permeability | Void Space | Infiltration
+hydrollm_article_0861,s1.1,Void Space,True,1.0,Permeability | Void Space | Infiltration
+hydrollm_article_0861,s1.1,Infiltration,True,1.0,Permeability | Void Space | Infiltration
+hydrollm_article_0885,s1.1,Fertilizer application,True,1.0,Fertilizer | application | Nitrate | leaching | Reduced | Nitrate leaching | runoff
+hydrollm_article_0885,s1.1,Nitrate leaching,True,1.0,Fertilizer | application | Nitrate | leaching | Reduced | Nitrate leaching | runoff
+hydrollm_article_0885,s1.1,Reduced runoff,False,0.5,Fertilizer | application | Nitrate | leaching | Reduced | Nitrate leaching | runoff
+hydrollm_article_0885,s1.2,Nitrate reduction,True,1.0,Nitrate | reduction | Permeable Reactive Barrier | Denitrification
+hydrollm_article_0885,s1.2,Denitrification,True,1.0,Nitrate | reduction | Permeable Reactive Barrier | Denitrification
+hydrollm_article_0885,s1.2,Permeable Reactive Barrier,True,1.0,Nitrate | reduction | Permeable Reactive Barrier | Denitrification
+hydrollm_article_0902,s1.1,Rainfall intensity,True,1.0,Rainfall intensity | Surface runoff
+hydrollm_article_0902,s1.1,Surface runoff,True,1.0,Rainfall intensity | Surface runoff
+hydrollm_article_0911,s1.1,Fecal contamination,True,1.0,Fecal contamination | Human waste | Animal waste
+hydrollm_article_0911,s1.1,Animal waste,True,1.0,Fecal contamination | Human waste | Animal waste
+hydrollm_article_0911,s1.1,Human waste,True,1.0,Fecal contamination | Human waste | Animal waste
+hydrollm_article_0967,s1.1,El Niño,False,0.8571428571428572,El Nino | La Nina | Flood | Flood
+hydrollm_article_0967,s1.1,La Niña,False,0.8571428571428572,El Nino | La Nina | Flood | Flood
+hydrollm_article_0967,s1.1,Drought,False,0.1428571428571429,El Nino | La Nina | Flood | Flood
+hydrollm_article_0967,s1.1,Flood,True,1.0,El Nino | La Nina | Flood | Flood
+hydrollm_article_0967,s1.2,Strong NAO,True,1.0,Strong NAO | Weak N | Ao | Snowfall | Dry period
+hydrollm_article_0967,s1.2,Weak NAO,False,0.75,Strong NAO | Weak N | Ao | Snowfall | Dry period
+hydrollm_article_0967,s1.2,Snowfall,True,1.0,Strong NAO | Weak N | Ao | Snowfall | Dry period
+hydrollm_article_0967,s1.2,Dry period,True,1.0,Strong NAO | Weak N | Ao | Snowfall | Dry period
+hydrollm_article_1000,s1.1,Infiltration,False,0.9166666666666666,Infiitration | Runoff | Peak Discharge
+hydrollm_article_1000,s1.1,Runoff,True,1.0,Infiitration | Runoff | Peak Discharge
+hydrollm_article_1000,s1.1,Peak Discharge,True,1.0,Infiitration | Runoff | Peak Discharge
+hydrollm_article_1007,s1.1,Precipitation data,False,0.16666666666666663,Opocdix miamityhh | Measurement | gaps | Spatial mismatch
+hydrollm_article_1007,s1.1,Measurement gaps,True,1.0,Opocdix miamityhh | Measurement | gaps | Spatial mismatch
+hydrollm_article_1007,s1.1,Spatial mismatch,True,1.0,Opocdix miamityhh | Measurement | gaps | Spatial mismatch
+hydrollm_article_1026,s1.2,Snowpack,True,1.0,Percolation | Snowpack | Streamflow
+hydrollm_article_1026,s1.2,Percolation,True,1.0,Percolation | Snowpack | Streamflow
+hydrollm_article_1026,s1.2,Streamflow,True,1.0,Percolation | Snowpack | Streamflow
+hydrollm_article_1031,s1.1,Natural flow regime,True,1.0,Natural flow regime | Regulated flow regime
+hydrollm_article_1031,s1.1,Regulated flow regime,True,1.0,Natural flow regime | Regulated flow regime
+hydrollm_article_1040,s2.2,Flooded homes,True,1.0,Flooded homes | Evacuation | Roads closed
+hydrollm_article_1040,s2.2,Evacuation,True,1.0,Flooded homes | Evacuation | Roads closed
+hydrollm_article_1040,s2.2,Roads closed,True,1.0,Flooded homes | Evacuation | Roads closed
+hydrollm_article_1059,s1.2,Precipitation,True,1.0,Precipitation | Streamflow
+hydrollm_article_1059,s1.2,Streamflow,True,1.0,Precipitation | Streamflow
+hydrollm_article_1059,s2.1,Infiltration,False,0.8333333333333334,Inflitration | Runoff
+hydrollm_article_1059,s2.1,Runoff,True,1.0,Inflitration | Runoff
+hydrollm_article_1081,s1.1,Infiltration,False,0.8333333333333334,Runoff | Runoff | Inflitration | Storage | Storage
+hydrollm_article_1081,s1.1,Runoff,True,1.0,Runoff | Runoff | Inflitration | Storage | Storage
+hydrollm_article_1081,s1.1,Storage,True,1.0,Runoff | Runoff | Inflitration | Storage | Storage
+hydrollm_article_1173,s1.1,Annual Maximum,True,1.0,Annual Maximum | Peaks Over Threshold | POT | Annual Maximum | Peaks Over Threshold
+hydrollm_article_1173,s1.1,Peaks Over Threshold,True,1.0,Annual Maximum | Peaks Over Threshold | POT | Annual Maximum | Peaks Over Threshold
+hydrollm_article_1181,s1.1,Fertilizer Runoff,True,1.0,Atmospheric | Deposition | Fertilizer | Runoff | Manure | Ruriolt | Aeposherc | Fiom Fnt | Runalt | Fem duer | Runolf | hram dlias
+hydrollm_article_1181,s1.1,Manure,True,1.0,Atmospheric | Deposition | Fertilizer | Runoff | Manure | Ruriolt | Aeposherc | Fiom Fnt | Runalt | Fem duer | Runolf | hram dlias
+hydrollm_article_1181,s1.1,Atmospheric Deposition,True,1.0,Atmospheric | Deposition | Fertilizer | Runoff | Manure | Ruriolt | Aeposherc | Fiom Fnt | Runalt | Fem duer | Runolf | hram dlias
+hydrollm_article_1184,s1.1,Precipitation,True,1.0,January | Foclotle | Baptrdler | Olapeler | Teoulay | Gectaber | Hosolber | December | December | Precipitation | Water Storage
+hydrollm_article_1184,s1.1,Water Storage,True,1.0,January | Foclotle | Baptrdler | Olapeler | Teoulay | Gectaber | Hosolber | December | December | Precipitation | Water Storage
+hydrollm_article_1216,s1.1,Photosynthesis,True,1.0,Photosynthesis | Pazeejiheols | Respiration | Oxygen peak | Respiration | Respiration | drop | Oxygen 
+hydrollm_article_1216,s1.1,Respiration,True,1.0,Photosynthesis | Pazeejiheols | Respiration | Oxygen peak | Respiration | Respiration | drop | Oxygen 
+hydrollm_article_1216,s1.1,Oxygen peak,True,1.0,Photosynthesis | Pazeejiheols | Respiration | Oxygen peak | Respiration | Respiration | drop | Oxygen 
+hydrollm_article_1216,s1.1,Oxygen drop,False,0.6363636363636364,Photosynthesis | Pazeejiheols | Respiration | Oxygen peak | Respiration | Respiration | drop | Oxygen 
+hydrollm_article_1219,s1.1,Irrigation in dry areas,True,1.0,Irrigation in dry areas | Rainfall insufficient
+hydrollm_article_1219,s1.1,Rainfall insufficient,True,1.0,Irrigation in dry areas | Rainfall insufficient
+hydrollm_article_1247,s1.1,Radar Coverage,True,1.0,Radar Coverage | Ground Stations
+hydrollm_article_1247,s1.1,Ground Stations,True,1.0,Radar Coverage | Ground Stations
+hydrollm_article_1248,s1.1,Coarse Resolution,True,1.0,Coarse Resolution | baFltsroped | Downecaled Resolllon | Precipitation Paherris
+hydrollm_article_1248,s1.1,Downscaled Resolution,False,0.8095238095238095,Coarse Resolution | baFltsroped | Downecaled Resolllon | Precipitation Paherris
+hydrollm_article_1248,s1.1,Local Precipitation Patterns,False,0.6428571428571428,Coarse Resolution | baFltsroped | Downecaled Resolllon | Precipitation Paherris
+hydrollm_article_1248,s1.2,North Slope,True,1.0,North | Slope | Wind-Swept | Ridge | South | Slope
+hydrollm_article_1248,s1.2,South Slope,True,1.0,North | Slope | Wind-Swept | Ridge | South | Slope
+hydrollm_article_1248,s1.2,Wind-Swept Ridge,True,1.0,North | Slope | Wind-Swept | Ridge | South | Slope
+hydrollm_article_1248,s1.2,Snow Drift,False,0.30000000000000004,North | Slope | Wind-Swept | Ridge | South | Slope
+hydrollm_article_1279,s1.1,Rain-on-snow,True,1.0,Rain-on-Snow | Melt | Runoff
+hydrollm_article_1279,s1.1,Melt,True,1.0,Rain-on-Snow | Melt | Runoff
+hydrollm_article_1279,s1.1,Runoff,True,1.0,Rain-on-Snow | Melt | Runoff
+hydrollm_article_1279,s1.2,Frozen soil,True,1.0,Runoff | Runoff | Inflltration | Frozen soil
+hydrollm_article_1279,s1.2,Runoff,True,1.0,Runoff | Runoff | Inflltration | Frozen soil
+hydrollm_article_1279,s1.2,Infiltration,False,0.9166666666666666,Runoff | Runoff | Inflltration | Frozen soil
+hydrollm_article_1310,s1.1,Rain-on-snow,True,1.0,Rain-on-snow | Runoff | Flooding
+hydrollm_article_1310,s1.1,Runoff,True,1.0,Rain-on-snow | Runoff | Flooding
+hydrollm_article_1310,s1.1,Flooding,True,1.0,Rain-on-snow | Runoff | Flooding
+hydrollm_article_1389,s1.1,Nutrient runoff,True,1.0,Nutrient runoff | Algal bloom
+hydrollm_article_1389,s1.1,Algal bloom,True,1.0,Nutrient runoff | Algal bloom
+hydrollm_article_1586,s1.1,Normal rain,True,1.0,Normal rain | Extreme precipitation
+hydrollm_article_1586,s1.1,Extreme precipitation,True,1.0,Normal rain | Extreme precipitation
+hydrollm_article_1599,s1.1,Evaporation,True,1.0,Transpiration | Evapotranspiration | Evaporation
+hydrollm_article_1599,s1.1,Transpiration,True,1.0,Transpiration | Evapotranspiration | Evaporation
+hydrollm_article_1599,s1.1,Evapotranspiration,True,1.0,Transpiration | Evapotranspiration | Evaporation
+hydrollm_article_1599,s2.2,Roots,True,1.0,Transpiration | Stomata | Roots
+hydrollm_article_1599,s2.2,Stomata,True,1.0,Transpiration | Stomata | Roots
+hydrollm_article_1599,s2.2,Transpiration,True,1.0,Transpiration | Stomata | Roots
+hydrollm_article_1599,s3.2,Desert,True,1.0,Desert | Temperate | Tropical
+hydrollm_article_1599,s3.2,Temperate,True,1.0,Desert | Temperate | Tropical
+hydrollm_article_1599,s3.2,Tropical,True,1.0,Desert | Temperate | Tropical
+hydrollm_article_1599,s4.1,Roots,True,1.0,Stomata_ | Stomata | Transpiration | Transpiration | Xylem | Roots
+hydrollm_article_1599,s4.1,Xylem,True,1.0,Stomata_ | Stomata | Transpiration | Transpiration | Xylem | Roots
+hydrollm_article_1599,s4.1,Stomata,True,1.0,Stomata_ | Stomata | Transpiration | Transpiration | Xylem | Roots
+hydrollm_article_1599,s4.1,Transpiration,True,1.0,Stomata_ | Stomata | Transpiration | Transpiration | Xylem | Roots
+hydrollm_article_1691,s1.1,Satellite Estimate,True,1.0,Satellite Estimate | Radar Estimate
+hydrollm_article_1691,s1.1,Radar Estimate,True,1.0,Satellite Estimate | Radar Estimate
+hydrollm_article_1695,s1.1,Soil Suction,True,1.0,Moisture Content | Soil Suction | Hydraulic | Conductivity
+hydrollm_article_1695,s1.1,Moisture Content,True,1.0,Moisture Content | Soil Suction | Hydraulic | Conductivity
+hydrollm_article_1695,s1.1,Hydraulic Conductivity,True,1.0,Moisture Content | Soil Suction | Hydraulic | Conductivity
+hydrollm_article_1866,s1.1,Accumulation zone,True,1.0,Accumulation zone | Meltwater | Ablation zone | discharge
+hydrollm_article_1866,s1.1,Ablation zone,True,1.0,Accumulation zone | Meltwater | Ablation zone | discharge
+hydrollm_article_1866,s1.1,Meltwater discharge,False,0.4736842105263158,Accumulation zone | Meltwater | Ablation zone | discharge
+hydrollm_article_1869,s1.1,Agriculture,True,1.0,Agriculture | Urban | Industry
+hydrollm_article_1869,s1.1,Urban,True,1.0,Agriculture | Urban | Industry
+hydrollm_article_1869,s1.1,Industry,True,1.0,Agriculture | Urban | Industry
+hydrollm_article_1888,s1.1,Infiltration,True,1.0,Infiltration | Runoff
+hydrollm_article_1888,s1.1,Runoff,True,1.0,Infiltration | Runoff
+hydrollm_article_1897,s1.1,Water demand,True,1.0,Dry season | Peak agriculture | Water demand | Water availability
+hydrollm_article_1897,s1.1,Water availability,True,1.0,Dry season | Peak agriculture | Water demand | Water availability
+hydrollm_article_1897,s3.1,Dry river,True,1.0,No flow for | Wetland | 6 months | Dry river
+hydrollm_article_1897,s3.1,Wetland,True,1.0,No flow for | Wetland | 6 months | Dry river
+hydrollm_article_1897,s3.2,Egypt,True,1.0,Sudan | Egypt | Ethiopia
+hydrollm_article_1897,s3.2,Ethiopia,True,1.0,Sudan | Egypt | Ethiopia
+hydrollm_article_1897,s3.2,Sudan,True,1.0,Sudan | Egypt | Ethiopia
+hydrollm_article_1903,s1.1,Water table,True,1.0,Water table | Cone of depression
+hydrollm_article_1903,s1.1,Cone of depression,True,1.0,Water table | Cone of depression
+hydrollm_article_1929,s1.1,Fertilizer,True,1.0,Fertilizer | Manure | Runoff | nitrate | pollution
+hydrollm_article_1929,s1.1,Manure,True,1.0,Fertilizer | Manure | Runoff | nitrate | pollution
+hydrollm_article_1929,s1.1,Runoff,True,1.0,Fertilizer | Manure | Runoff | nitrate | pollution
+hydrollm_article_1929,s1.2,Atmospheric Nitrogen,True,1.0,Atmospheric Nitrogen | Precipitation | Precipitation | Nitrate | Formatlon | Nitrate | Formation
+hydrollm_article_1929,s1.2,Precipitation,True,1.0,Atmospheric Nitrogen | Precipitation | Precipitation | Nitrate | Formatlon | Nitrate | Formation
+hydrollm_article_1929,s1.2,Nitrate Formation,True,1.0,Atmospheric Nitrogen | Precipitation | Precipitation | Nitrate | Formatlon | Nitrate | Formation
+hydrollm_article_1948,s1.1,Injection well,False,0.7058823529411764,Inflitration well | Injection gallery | Aquifer
+hydrollm_article_1948,s1.1,Infiltration gallery,False,0.7,Inflitration well | Injection gallery | Aquifer
+hydrollm_article_1948,s1.1,Aquifer,True,1.0,Inflitration well | Injection gallery | Aquifer
+hydrollm_article_1948,s3.1,Farm,True,1.0,Farm | Recharge pit | Well
+hydrollm_article_1948,s3.1,Well,True,1.0,Farm | Recharge pit | Well
+hydrollm_article_1948,s3.1,Recharge pit,True,1.0,Farm | Recharge pit | Well
+hydrollm_article_1969,s1.1,Aquifer Storage,True,1.0,Recharge | Pumping | Aquifer Storage
+hydrollm_article_1969,s1.1,Recharge,True,1.0,Recharge | Pumping | Aquifer Storage
+hydrollm_article_1969,s1.1,Pumping,True,1.0,Recharge | Pumping | Aquifer Storage
+hydrollm_article_1978,s1.1,Infiltration,False,0.8333333333333334,Runoff | Inflitration
+hydrollm_article_1978,s1.1,Runoff,True,1.0,Runoff | Inflitration
+hydrollm_article_1978,s3.1,Rain garden,True,1.0,Rain garden | Permeable pavement
+hydrollm_article_1978,s3.1,Permeable pavement,True,1.0,Rain garden | Permeable pavement
+hydrollm_article_1986,s1.1,Regression model,True,1.0,Frequency curve | Rainfall | Drainage area | Rainfall | Drainage area | Regression | model | Watershed | characteristics
+hydrollm_article_1986,s1.1,Frequency curve,True,1.0,Frequency curve | Rainfall | Drainage area | Rainfall | Drainage area | Regression | model | Watershed | characteristics
+hydrollm_article_1986,s1.1,Watershed characteristics,True,1.0,Frequency curve | Rainfall | Drainage area | Rainfall | Drainage area | Regression | model | Watershed | characteristics
+hydrollm_article_1997,s1.1,Permafrost,True,1.0,Permafrost | Talik | Groundwater flow
+hydrollm_article_1997,s1.1,Talik,True,1.0,Permafrost | Talik | Groundwater flow
+hydrollm_article_1997,s1.1,Groundwater flow,True,1.0,Permafrost | Talik | Groundwater flow
+hydrollm_book_0000,s1.1,Infiltration,False,0.9166666666666666,Rain | Runoff | Inflltration | Groundwater | 5
+hydrollm_book_0000,s1.1,Runoff,True,1.0,Rain | Runoff | Inflltration | Groundwater | 5
+hydrollm_book_0000,s1.1,Groundwater,True,1.0,Rain | Runoff | Inflltration | Groundwater | 5
+hydrollm_book_0002,s1.1,Water in Brain,True,1.0,Water in Brain | Water in Lungs | 79% | 73% | Water in Skin | 79%_ | 79%
+hydrollm_book_0002,s1.1,Water in Lungs,True,1.0,Water in Brain | Water in Lungs | 79% | 73% | Water in Skin | 79%_ | 79%
+hydrollm_book_0002,s1.1,Water in Skin,True,1.0,Water in Brain | Water in Lungs | 79% | 73% | Water in Skin | 79%_ | 79%
+hydrollm_book_0003,s1.1,Arid regions,True,1.0,Glaciers | Arid regions | Jllleee | Suriace water | Glaciers
+hydrollm_book_0003,s1.1,Surface water,False,0.9230769230769231,Glaciers | Arid regions | Jllleee | Suriace water | Glaciers
+hydrollm_book_0003,s1.1,Glaciers,True,1.0,Glaciers | Arid regions | Jllleee | Suriace water | Glaciers
+hydrollm_book_0008,s1.1,Ice,True,1.0,Ice | Insulation Layer | Liquid Water
+hydrollm_book_0008,s1.1,Liquid Water,True,1.0,Ice | Insulation Layer | Liquid Water
+hydrollm_book_0008,s1.1,Insulation Layer,True,1.0,Ice | Insulation Layer | Liquid Water
+hydrollm_book_0009,s1.1,Coastal,True,1.0,Temperature | Stability | Inland | Coastal
+hydrollm_book_0009,s1.1,Inland,True,1.0,Temperature | Stability | Inland | Coastal
+hydrollm_book_0009,s1.1,Temperature Stability,True,1.0,Temperature | Stability | Inland | Coastal
+hydrollm_book_0010,s1.1,Outgoing radiation,True,1.0,Absorbed by | water vapor | Outgoing | radiation
+hydrollm_book_0010,s1.1,Absorbed by water vapor,True,1.0,Absorbed by | water vapor | Outgoing | radiation
+hydrollm_book_0012,s1.1,Drainage divide,True,1.0,Drainage divide | Tributaries | Main stream
+hydrollm_book_0012,s1.1,Main stream,True,1.0,Drainage divide | Tributaries | Main stream
+hydrollm_book_0012,s1.1,Tributaries,True,1.0,Drainage divide | Tributaries | Main stream
+hydrollm_book_0012,s1.2,Drainage divide,True,1.0,Stream A | Stream A | Stream B | Drainage divide
+hydrollm_book_0012,s1.2,Stream A,True,1.0,Stream A | Stream A | Stream B | Drainage divide
+hydrollm_book_0012,s1.2,Stream B,True,1.0,Stream A | Stream A | Stream B | Drainage divide
+hydrollm_book_0017,s1.1,Drip Irrigation,True,1.0,Flood Furrow | Drip Irrigation
+hydrollm_book_0017,s1.1,Flood Furrow,True,1.0,Flood Furrow | Drip Irrigation
+hydrollm_book_0019,s1.1,Nitrates,True,1.0,Nitrates | Microbes | Arsenic
+hydrollm_book_0019,s1.1,Microbes,True,1.0,Nitrates | Microbes | Arsenic
+hydrollm_book_0019,s1.1,Arsenic,True,1.0,Nitrates | Microbes | Arsenic
+hydrollm_book_0024,s1.1,Water vapor,True,1.0,Water vapor | Condensation | nucleus | Crowing droplet
+hydrollm_book_0024,s1.1,Condensation nucleus,True,1.0,Water vapor | Condensation | nucleus | Crowing droplet
+hydrollm_book_0024,s1.1,Growing droplet,False,0.9333333333333333,Water vapor | Condensation | nucleus | Crowing droplet
+hydrollm_book_0031,s1.1,Infiltration,False,0.8333333333333334,Inflitration | Runoff
+hydrollm_book_0031,s1.1,Runoff,True,1.0,Inflitration | Runoff
+hydrollm_book_0037,s1.1,IMERG,True,1.0,IMERG | 10 km | 30-minute updates
+hydrollm_book_0037,s1.1,30-minute updates,True,1.0,IMERG | 10 km | 30-minute updates
+hydrollm_book_0037,s1.1,10 km,True,1.0,IMERG | 10 km | 30-minute updates
+hydrollm_book_0039,s1.2,light rain,True,1.0,light rain | moderate rain | cloudburst | 0.04 in/hr | 0.15 in/hr | 4.00 in/hr | 1-hour duration | 30-minute duration | 5-minute duration | 10-year return period | 5-year return period | 100-year return period | return | period
+hydrollm_book_0039,s1.2,moderate rain,True,1.0,light rain | moderate rain | cloudburst | 0.04 in/hr | 0.15 in/hr | 4.00 in/hr | 1-hour duration | 30-minute duration | 5-minute duration | 10-year return period | 5-year return period | 100-year return period | return | period
+hydrollm_book_0039,s1.2,cloudburst,True,1.0,light rain | moderate rain | cloudburst | 0.04 in/hr | 0.15 in/hr | 4.00 in/hr | 1-hour duration | 30-minute duration | 5-minute duration | 10-year return period | 5-year return period | 100-year return period | return | period
+hydrollm_book_0039,s1.2,return period,True,1.0,light rain | moderate rain | cloudburst | 0.04 in/hr | 0.15 in/hr | 4.00 in/hr | 1-hour duration | 30-minute duration | 5-minute duration | 10-year return period | 5-year return period | 100-year return period | return | period
+hydrollm_book_0041,s1.1,Evaporation,True,1.0,Evaporation | Available Water
+hydrollm_book_0041,s1.1,Available Water,True,1.0,Evaporation | Available Water
+hydrollm_book_0042,s1.1,Actual evaporation,True,1.0,Actual | evaporation | Lake surface
+hydrollm_book_0042,s1.1,Lake surface,True,1.0,Actual | evaporation | Lake surface
+hydrollm_book_0042,s1.2,Potential evaporation,True,1.0,Potential evaporation | Maximum possible
+hydrollm_book_0042,s1.2,Maximum possible,True,1.0,Potential evaporation | Maximum possible
+hydrollm_book_0046,s1.1,Latent heat,True,1.0,hydrogen | Hydrogen bonds | bonds broken | energy absorbed | Latent heat
+hydrollm_book_0046,s1.1,Hydrogen bonds,True,1.0,hydrogen | Hydrogen bonds | bonds broken | energy absorbed | Latent heat
+hydrollm_book_0055,s1.1,Evaporation,True,1.0,Evaporation | Latent Heat
+hydrollm_book_0055,s1.1,Latent Heat,True,1.0,Evaporation | Latent Heat
+hydrollm_book_0055,s1.2,Transpiration,True,1.0,Evapotranspiration | Evapotranspiration | Transpiration
+hydrollm_book_0055,s1.2,Evapotranspiration,True,1.0,Evapotranspiration | Evapotranspiration | Transpiration
+hydrollm_book_0059,s1.1,Reference Evaporation,True,1.0,Crop Coefficient | Adjusted Evaporation | Reference | Evaporation | Water to Plants | Water to Plants | Water to Plants | Reference Evaporation
+hydrollm_book_0059,s1.1,Crop Coefficient Adjusted Evaporation,True,1.0,Crop Coefficient | Adjusted Evaporation | Reference | Evaporation | Water to Plants | Water to Plants | Water to Plants | Reference Evaporation
+hydrollm_book_0065,s1.1,Drinking Water,False,0.5714285714285714,Water | Agricultural Use | Drinking
+hydrollm_book_0065,s1.1,Agricultural Use,True,1.0,Water | Agricultural Use | Drinking
+hydrollm_book_0081,s1.1,Porosity,True,1.0,Porosity | Water-filled pores
+hydrollm_book_0081,s1.1,Water-filled pores,True,1.0,Porosity | Water-filled pores
+hydrollm_book_0082,s1.2,Rainy Season,True,1.0,Rainy Season | Season | Natural Area | Paved Area | Natural Area | Paved Area | Dry
+hydrollm_book_0082,s1.2,Dry Season,False,0.6666666666666667,Rainy Season | Season | Natural Area | Paved Area | Natural Area | Paved Area | Dry
+hydrollm_book_0082,s1.2,Paved Area,True,1.0,Rainy Season | Season | Natural Area | Paved Area | Natural Area | Paved Area | Dry
+hydrollm_book_0082,s1.2,Natural Area,True,1.0,Rainy Season | Season | Natural Area | Paved Area | Natural Area | Paved Area | Dry
+hydrollm_book_0086,s1.1,Hydraulic head,True,1.0,92 m | 88 m | Hydraulic | head | Equipotential | line | 74m | Flowline
+hydrollm_book_0086,s1.1,Flowline,True,1.0,92 m | 88 m | Hydraulic | head | Equipotential | line | 74m | Flowline
+hydrollm_book_0086,s1.1,Equipotential line,True,1.0,92 m | 88 m | Hydraulic | head | Equipotential | line | 74m | Flowline
+hydrollm_book_0087,s1.1,Hydraulic gradient,False,0.5,Hydraulic | conductivity | Hydraulic ! | gradient _
+hydrollm_book_0087,s1.1,Hydraulic conductivity,True,1.0,Hydraulic | conductivity | Hydraulic ! | gradient _
+hydrollm_book_0088,s1.1,Total porosity,True,1.0,Total porosity | Empty spaces
+hydrollm_book_0088,s1.1,Empty spaces,True,1.0,Total porosity | Empty spaces
+hydrollm_book_0088,s1.2,Effective porosity,True,1.0,Effective porosity | Connected pores | Water flow
+hydrollm_book_0088,s1.2,Connected pores,True,1.0,Effective porosity | Connected pores | Water flow
+hydrollm_book_0088,s1.2,Water flow,True,1.0,Effective porosity | Connected pores | Water flow
+hydrollm_book_0097,s1.1,Coarse Sand,True,1.0,Coarse Sand | Fine Silt | Fractured Rock | Clay
+hydrollm_book_0097,s1.1,Fine Silt,True,1.0,Coarse Sand | Fine Silt | Fractured Rock | Clay
+hydrollm_book_0097,s1.1,Clay,True,1.0,Coarse Sand | Fine Silt | Fractured Rock | Clay
+hydrollm_book_0097,s1.1,Fractured Rock,True,1.0,Coarse Sand | Fine Silt | Fractured Rock | Clay
+hydrollm_book_0102,s1.1,Hygroscopic water,True,1.0,Hygroscopic | water | Capillary water | Gravitational | water
+hydrollm_book_0102,s1.1,Capillary water,True,1.0,Hygroscopic | water | Capillary water | Gravitational | water
+hydrollm_book_0102,s1.1,Gravitational water,True,1.0,Hygroscopic | water | Capillary water | Gravitational | water
+hydrollm_book_0105,s1.1,Infiltration,True,1.0,Pore size | Coarse sand | Fine silt | Infiltration | Inflltration
+hydrollm_book_0105,s1.1,Pore size,True,1.0,Pore size | Coarse sand | Fine silt | Infiltration | Inflltration
+hydrollm_book_0105,s1.1,Coarse sand,True,1.0,Pore size | Coarse sand | Fine silt | Infiltration | Inflltration
+hydrollm_book_0105,s1.1,Fine silt,True,1.0,Pore size | Coarse sand | Fine silt | Infiltration | Inflltration
+hydrollm_book_0114,s1.1,Drainage,True,1.0,Drainage | Retention
+hydrollm_book_0114,s1.1,Retention,True,1.0,Drainage | Retention
+hydrollm_book_0125,s1.1,Peak flow,True,1.0,Peak flow | Recession Ilmb | lausaED | 9 | 2 | Water draining from storage | Input stops | Base flow | Time
+hydrollm_book_0125,s1.1,Recession limb,False,0.8571428571428572,Peak flow | Recession Ilmb | lausaED | 9 | 2 | Water draining from storage | Input stops | Base flow | Time
+hydrollm_book_0125,s1.1,Base flow,True,1.0,Peak flow | Recession Ilmb | lausaED | 9 | 2 | Water draining from storage | Input stops | Base flow | Time
+hydrollm_book_0127,s1.1,Saturation zone,True,1.0,Saturation zone | Runoff zone
+hydrollm_book_0127,s1.1,Runoff zone,True,1.0,Saturation zone | Runoff zone
+hydrollm_book_0128,s1.1,Infiltration,False,0.9166666666666666,Inflltration | Runoff
+hydrollm_book_0128,s1.1,Runoff,True,1.0,Inflltration | Runoff
+hydrollm_book_0136,s1.1,Infiltration,True,1.0,Runoff | Runoff | Infiltration
+hydrollm_book_0136,s1.1,Runoff,True,1.0,Runoff | Runoff | Infiltration
+hydrollm_book_0139,s1.1,Rainfall intensity,False,0.5,Rainfall | Rain | intensity | Flash flood | River | overflow
+hydrollm_book_0139,s1.1,Flash flood,True,1.0,Rainfall | Rain | intensity | Flash flood | River | overflow
+hydrollm_book_0139,s1.1,River overflow,True,1.0,Rainfall | Rain | intensity | Flash flood | River | overflow
+hydrollm_book_0143,s1.1,Current meter,False,0.15384615384615385,Velocity | Depth
+hydrollm_book_0143,s1.1,Depth,True,1.0,Velocity | Depth
+hydrollm_book_0143,s1.1,Velocity,True,1.0,Velocity | Depth
+hydrollm_book_0160,s1.1,Rising limb,True,1.0,Peak | 8 | } | Falling limb | Rising limb | Time (hours)
+hydrollm_book_0160,s1.1,Peak,True,1.0,Peak | 8 | } | Falling limb | Rising limb | Time (hours)
+hydrollm_book_0160,s1.1,Falling limb,True,1.0,Peak | 8 | } | Falling limb | Rising limb | Time (hours)
+hydrollm_book_0167,s1.1,Return Period,True,1.0,Return Period | 50 | 100 | 100 | 1000 | 1930 | 200 | 80 | 80 | p | 30 | 36 | 60 | 60 | 06 | Exceedance Probability | 0.1 | 0.% | 213 | 110 | 38 | 0% | Percent Exceidance
+hydrollm_book_0167,s1.1,Discharge,False,0.16666666666666663,Return Period | 50 | 100 | 100 | 1000 | 1930 | 200 | 80 | 80 | p | 30 | 36 | 60 | 60 | 06 | Exceedance Probability | 0.1 | 0.% | 213 | 110 | 38 | 0% | Percent Exceidance
+hydrollm_book_0167,s1.1,Exceedance Probability,True,1.0,Return Period | 50 | 100 | 100 | 1000 | 1930 | 200 | 80 | 80 | p | 30 | 36 | 60 | 60 | 06 | Exceedance Probability | 0.1 | 0.% | 213 | 110 | 38 | 0% | Percent Exceidance
+hydrollm_book_0177,s1.1,Infiltration,False,0.8333333333333334,Runoff | Inflitration
+hydrollm_book_0177,s1.1,Runoff,True,1.0,Runoff | Inflitration
+hydrollm_book_0182,s1.1,Fish,True,1.0,Algae | Dissolved | Oxygen | Fish
+hydrollm_book_0182,s1.1,Algae,True,1.0,Algae | Dissolved | Oxygen | Fish
+hydrollm_book_0182,s1.1,Dissolved Oxygen,True,1.0,Algae | Dissolved | Oxygen | Fish
+hydrollm_book_0183,s1.1,Dissolved Oxygen,True,1.0,Cold Water | Warm Water | Dissolved | Oxygen
+hydrollm_book_0183,s1.1,Cold Water,True,1.0,Cold Water | Warm Water | Dissolved | Oxygen
+hydrollm_book_0183,s1.1,Warm Water,True,1.0,Cold Water | Warm Water | Dissolved | Oxygen
+hydrollm_book_0184,s1.1,Clear water,True,1.0,Clear water | Turbid water | Suspended solids
+hydrollm_book_0184,s1.1,Turbid water,True,1.0,Clear water | Turbid water | Suspended solids
+hydrollm_book_0184,s1.1,Suspended solids,True,1.0,Clear water | Turbid water | Suspended solids
+hydrollm_book_0189,s1.1,Organic Matter,True,1.0,Organic Matter | Bacteria | Oxygen | Consumption | Oxygen. | Consumption
+hydrollm_book_0189,s1.1,Bacteria,True,1.0,Organic Matter | Bacteria | Oxygen | Consumption | Oxygen. | Consumption
+hydrollm_book_0189,s1.1,Oxygen Consumption,True,1.0,Organic Matter | Bacteria | Oxygen | Consumption | Oxygen. | Consumption
+hydrollm_book_0190,s1.2,Industrial Runoff,False,0.47058823529411764,Mercury | Cadmium | Andustrlall | Runoff | ~Cadnlivd
+hydrollm_book_0190,s1.2,Mercury,True,1.0,Mercury | Cadmium | Andustrlall | Runoff | ~Cadnlivd
+hydrollm_book_0190,s1.2,Cadmium,True,1.0,Mercury | Cadmium | Andustrlall | Runoff | ~Cadnlivd
+hydrollm_book_0191,s1.1,Dissolved Oxygen,False,0.5625,Dissolved | Fish Activity | Oxygen
+hydrollm_book_0191,s1.1,Fish Activity,True,1.0,Dissolved | Fish Activity | Oxygen
+hydrollm_book_0192,s1.1,Wastewater treatment plant,False,0.5769230769230769,Wastewater | Industrial factory | treatment plant
+hydrollm_book_0192,s1.1,Industrial factory,True,1.0,Wastewater | Industrial factory | treatment plant
+hydrollm_book_0194,s1.1,Low pH,True,1.0,Low pH | Heavy Metal Solubility | Toxicity
+hydrollm_book_0194,s1.1,Heavy Metal Solubility,True,1.0,Low pH | Heavy Metal Solubility | Toxicity
+hydrollm_book_0194,s1.1,Toxicity,True,1.0,Low pH | Heavy Metal Solubility | Toxicity
+hydrollm_book_0195,s1.1,NPDES Permit,True,1.0,NPDES | Permit | NRLEDS | Permit | Point Source
+hydrollm_book_0195,s1.1,Point Source,True,1.0,NPDES | Permit | NRLEDS | Permit | Point Source
+hydrollm_book_0198,s1.1,Suspended sediment,True,1.0,Suspended sediment | Clear water
+hydrollm_book_0198,s1.1,Clear water,True,1.0,Suspended sediment | Clear water
+hydrollm_book_0206,s1.1,Current use,True,1.0,Current use | Future access | Future access
+hydrollm_book_0206,s1.1,Future access,True,1.0,Current use | Future access | Future access
+hydrollm_book_0209,s1.2,Dry streambed,True,1.0,Reduced baseflow | Dry streambed | Pumping well | Deep | aquifer
+hydrollm_book_0209,s1.2,Reduced baseflow,True,1.0,Reduced baseflow | Dry streambed | Pumping well | Deep | aquifer
+hydrollm_book_0209,s1.2,Pumping well,True,1.0,Reduced baseflow | Dry streambed | Pumping well | Deep | aquifer
+hydrollm_book_0216,s1.1,Domestic,True,1.0,Domestic | Industry | Kgriculture
+hydrollm_book_0216,s1.1,Agriculture,False,0.9090909090909091,Domestic | Industry | Kgriculture
+hydrollm_book_0216,s1.1,Industry,True,1.0,Domestic | Industry | Kgriculture
+hydrollm_book_0216,s1.2,Peak Demand,True,1.0,Water Demand | Water Supply | Peak Demand | ~Scarcity Period | Low | Supply
+hydrollm_book_0216,s1.2,Low Supply,True,1.0,Water Demand | Water Supply | Peak Demand | ~Scarcity Period | Low | Supply
+hydrollm_book_0216,s1.2,Scarcity Period,True,1.0,Water Demand | Water Supply | Peak Demand | ~Scarcity Period | Low | Supply
+tpl_fu_on_topic_00,s1.1,Before,True,1.0,Before | After
+tpl_fu_on_topic_00,s1.1,After,True,1.0,Before | After
+tpl_fu_on_topic_01,s1.1,Rapid-infiltration pit,False,0.9523809523809523,Rapid-inflltration pit | Detention dam | Inflitration
+tpl_fu_on_topic_01,s1.1,Detention dam,True,1.0,Rapid-inflltration pit | Detention dam | Inflitration
+tpl_fu_on_topic_01,s1.1,Infiltration,False,0.8333333333333334,Rapid-inflltration pit | Detention dam | Inflitration
+tpl_fu_on_topic_04,s1.1,Fractures,True,1.0,Fractures | Secondary porosity
+tpl_fu_on_topic_04,s1.1,Secondary porosity,True,1.0,Fractures | Secondary porosity
+tpl_fu_on_topic_05,s1.1,Infiltration,True,1.0,Infiltration | Runoff
+tpl_fu_on_topic_05,s1.1,Runoff,True,1.0,Infiltration | Runoff
+tpl_fu_on_topic_06,s1.1,Snow accumulation,True,1.0,Snow accumulation | Ice storage | Glacier  | flow
+tpl_fu_on_topic_06,s1.1,Glacier flow,False,0.5833333333333333,Snow accumulation | Ice storage | Glacier  | flow
+tpl_fu_on_topic_06,s1.1,Ice storage,True,1.0,Snow accumulation | Ice storage | Glacier  | flow
+tpl_fu_on_topic_06,s1.2,Glacial melt,True,1.0,Dry season | Glacial melt | Steady streamflow
+tpl_fu_on_topic_06,s1.2,Steady streamflow,True,1.0,Dry season | Glacial melt | Steady streamflow
+tpl_fu_on_topic_06,s1.2,Dry season,True,1.0,Dry season | Glacial melt | Steady streamflow
+tpl_fu_on_topic_07,s1.1,Satellite Detection,True,1.0,Satellite Detection | Radar Confirmation
+tpl_fu_on_topic_07,s1.1,Radar Confirmation,True,1.0,Satellite Detection | Radar Confirmation
+tpl_fu_on_topic_08,s1.1,Rainfall,True,1.0,Rainfall | light | Snowmelt | light | light | heavy | Groundwater | light | heavy | Isotope Signature
+tpl_fu_on_topic_08,s1.1,Groundwater,True,1.0,Rainfall | light | Snowmelt | light | light | heavy | Groundwater | light | heavy | Isotope Signature
+tpl_fu_on_topic_08,s1.1,Snowmelt,True,1.0,Rainfall | light | Snowmelt | light | light | heavy | Groundwater | light | heavy | Isotope Signature
+tpl_fu_on_topic_08,s1.1,Isotope Signature,True,1.0,Rainfall | light | Snowmelt | light | light | heavy | Groundwater | light | heavy | Isotope Signature
+tpl_fu_vague_00,s1.1,Oceans,True,1.0,Groundwater | 0.6% | Ice | Lakes | Oceans | 2% | 0.4%
+tpl_fu_vague_00,s1.1,Ice,True,1.0,Groundwater | 0.6% | Ice | Lakes | Oceans | 2% | 0.4%
+tpl_fu_vague_00,s1.1,Groundwater,True,1.0,Groundwater | 0.6% | Ice | Lakes | Oceans | 2% | 0.4%
+tpl_fu_vague_00,s1.1,Lakes,True,1.0,Groundwater | 0.6% | Ice | Lakes | Oceans | 2% | 0.4%
+tpl_fu_vague_01,s1.1,Fertilizer,True,1.0,Fertilizer | Runoff | River
+tpl_fu_vague_01,s1.1,Runoff,True,1.0,Fertilizer | Runoff | River
+tpl_fu_vague_01,s1.1,River,True,1.0,Fertilizer | Runoff | River
+tpl_fu_vague_01,s1.2,Septic Tank,True,1.0,Septic Tank | Storm Drain | River
+tpl_fu_vague_01,s1.2,Storm Drain,True,1.0,Septic Tank | Storm Drain | River
+tpl_fu_vague_01,s1.2,River,True,1.0,Septic Tank | Storm Drain | River
+tpl_fu_vague_02,s1.1,Infiltration,False,0.9166666666666666,Inflltration | Water table
+tpl_fu_vague_02,s1.1,Water table,True,1.0,Inflltration | Water table
+tpl_fu_vague_03,s1.1,Radar detail,True,1.0,Radar detail | Satellite blur
+tpl_fu_vague_03,s1.1,Satellite blur,True,1.0,Radar detail | Satellite blur
+tpl_fu_vague_04,s1.1,Stage,True,1.0,"Stage | 3,30 ft | 40 dd3 | 342 | Discharge"
+tpl_fu_vague_04,s1.1,Discharge,True,1.0,"Stage | 3,30 ft | 40 dd3 | 342 | Discharge"
+tpl_fu_vague_05,s1.1,Baseflow,True,1.0,Flood stage | Rising water | Baseflow
+tpl_fu_vague_05,s1.1,Flood stage,True,1.0,Flood stage | Rising water | Baseflow
+tpl_fu_vague_05,s1.1,Rising water,True,1.0,Flood stage | Rising water | Baseflow
+tpl_fu_vague_06,s1.1,Streamgage record,True,1.0,Retum p | Year | Reruicn | petidd 5i | 'Her | Hixtoncal Ilocd | 150-year llood | Streamgage record | ou | Hlstotite Iloua | Wuan | Fadd =
+tpl_fu_vague_06,s1.1,Historical flood,False,0.6875,Retum p | Year | Reruicn | petidd 5i | 'Her | Hixtoncal Ilocd | 150-year llood | Streamgage record | ou | Hlstotite Iloua | Wuan | Fadd =
+tpl_fu_vague_06,s1.1,Return period 51,False,0.375,Retum p | Year | Reruicn | petidd 5i | 'Her | Hixtoncal Ilocd | 150-year llood | Streamgage record | ou | Hlstotite Iloua | Wuan | Fadd =
+tpl_fu_vague_06,s1.1,Return period 151,False,0.3529411764705882,Retum p | Year | Reruicn | petidd 5i | 'Her | Hixtoncal Ilocd | 150-year llood | Streamgage record | ou | Hlstotite Iloua | Wuan | Fadd =
+tpl_fu_vague_07,s1.1,Infiltration,False,0.8333333333333334,Runoff | Inflitration
+tpl_fu_vague_07,s1.1,Runoff,True,1.0,Runoff | Inflitration
+tpl_fu_vague_08,s1.1,Macropores,True,1.0,Rainfall | Macropores | Subsurface runofit | ~Subeurtace  | runoil
+tpl_fu_vague_08,s1.1,Subsurface runoff,False,0.8888888888888888,Rainfall | Macropores | Subsurface runofit | ~Subeurtace  | runoil
+tpl_fu_vague_08,s1.1,Rainfall,True,1.0,Rainfall | Macropores | Subsurface runofit | ~Subeurtace  | runoil
+tpl_fu_vague_09,s1.1,Infiltration,False,0.8333333333333334,Inflitration | Runoff | Runoff
+tpl_fu_vague_09,s1.1,Runoff,True,1.0,Inflitration | Runoff | Runoff
+tpl_fu_vague_10,s1.1,Large pores,True,1.0,Large pores | Small pores | Water in pores
+tpl_fu_vague_10,s1.1,Small pores,True,1.0,Large pores | Small pores | Water in pores
+tpl_fu_vague_10,s1.1,Water in pores,True,1.0,Large pores | Small pores | Water in pores
+tpl_fu_vague_11,s1.1,Hydraulic conductivity decreases,True,1.0,Water tension increases | high moisture | Hydraulic conductivity decreases
+tpl_fu_vague_11,s1.1,Water tension increases,True,1.0,Water tension increases | high moisture | Hydraulic conductivity decreases
+tpl_fu_vague_12,s1.1,Seasonal snowpack,True,1.0,Seasonal snowpack | Glacial ice | Streamflow
+tpl_fu_vague_12,s1.1,Glacial ice,True,1.0,Seasonal snowpack | Glacial ice | Streamflow
+tpl_fu_vague_12,s1.1,Streamflow,True,1.0,Seasonal snowpack | Glacial ice | Streamflow
+tpl_fu_vague_13,s1.1,Gage outside watershed,False,0.40909090909090906,outside | satershed | Rainfall | Watershed | from gage | average rainfall | Gage
+tpl_fu_vague_13,s1.1,Watershed average rainfall,False,0.6153846153846154,outside | satershed | Rainfall | Watershed | from gage | average rainfall | Gage
+tpl_fu_vague_14,s1.1,Satellite,False,0.2222222222222222,"Sensor | 1 | Reflection | Rellection | Energy '"""
+tpl_fu_vague_14,s1.1,Energy Reflection,False,0.5882352941176471,"Sensor | 1 | Reflection | Rellection | Energy '"""
+tpl_fu_vague_14,s1.1,Sensor,True,1.0,"Sensor | 1 | Reflection | Rellection | Energy '"""
+tpl_fu_vague_15,s1.1,Soil Moisture,True,1.0,Water Inflltration | Soil Moisture
+tpl_fu_vague_15,s1.1,Water Infiltration,False,0.9444444444444444,Water Inflltration | Soil Moisture
+tpl_fu_vague_16,s1.1,Demand peak,True,1.0,rapid response | Demand peak | { | 2 | Power output | Time of Day
+tpl_fu_vague_16,s1.1,Power output,True,1.0,rapid response | Demand peak | { | 2 | Power output | Time of Day
+tpl_fu_vague_17,s1.1,Inflow,True,1.0,Inflow | Storage | zone | Outflow
+tpl_fu_vague_17,s1.1,Tracer pulse,False,0.16666666666666663,Inflow | Storage | zone | Outflow
+tpl_fu_vague_17,s1.1,Outflow,True,1.0,Inflow | Storage | zone | Outflow
+tpl_fu_vague_17,s1.1,Storage zone,True,1.0,Inflow | Storage | zone | Outflow
+tpl_fu_vague_19,s1.1,Inflow,True,1.0,Inflow | Outflow | Storage
+tpl_fu_vague_19,s1.1,Storage,True,1.0,Inflow | Outflow | Storage
+tpl_fu_vague_19,s1.1,Outflow,True,1.0,Inflow | Outflow | Storage
+tpl_fu_vague_19,s1.2,Eroded channel,True,1.0,Eroded channel | Retrofit structure
+tpl_fu_vague_19,s1.2,Retrofit structure,True,1.0,Eroded channel | Retrofit structure
+tpl_lesson_00,s1.1,Oceans,True,1.0,"Oceans: | 321,000,000 mi? | Water storage | (96.5%)"
+tpl_lesson_00,s1.1,Water storage,True,1.0,"Oceans: | 321,000,000 mi? | Water storage | (96.5%)"
+tpl_lesson_00,s3.1,Infiltration,True,1.0,Soil moisture | Puddles | Infiltration
+tpl_lesson_00,s3.1,Soil moisture,True,1.0,Soil moisture | Puddles | Infiltration
+tpl_lesson_00,s3.1,Puddles,True,1.0,Soil moisture | Puddles | Infiltration
+tpl_lesson_01,s1.1,Fertilizer,True,1.0,Fertilizer | Runoff | River
+tpl_lesson_01,s1.1,Runoff,True,1.0,Fertilizer | Runoff | River
+tpl_lesson_01,s1.1,River,True,1.0,Fertilizer | Runoff | River
+tpl_lesson_01,s3.1,Septic tank,True,1.0,Septic tank | Runoff | Stream | Runoff
+tpl_lesson_01,s3.1,Runoff,True,1.0,Septic tank | Runoff | Stream | Runoff
+tpl_lesson_01,s3.1,Stream,True,1.0,Septic tank | Runoff | Stream | Runoff
+tpl_lesson_02,s1.1,Infiltration,False,0.9166666666666666,Inflltration | Water Table
+tpl_lesson_02,s1.1,Water Table,True,1.0,Inflltration | Water Table
+tpl_lesson_02,s2.1,Recharge Zone,True,1.0,Recharge Zone | Losing | Stream
+tpl_lesson_02,s2.1,Losing Stream,True,1.0,Recharge Zone | Losing | Stream
+tpl_lesson_02,s3.1,Rapid Infiltration,True,1.0,Injection Well | Rapid Inflitration | Rapid | Infiltration
+tpl_lesson_02,s3.1,Injection Well,True,1.0,Injection Well | Rapid Inflitration | Rapid | Infiltration
+tpl_lesson_02,s4.1,Recharge,True,1.0,Decharge | Recharge | Discharge
+tpl_lesson_02,s4.1,Discharge,True,1.0,Decharge | Recharge | Discharge
+tpl_lesson_03,s1.1,Microwave pulse,True,1.0,Precipitation | Microwave | pulse | Backscattered | energy
+tpl_lesson_03,s1.1,Backscattered energy,True,1.0,Precipitation | Microwave | pulse | Backscattered | energy
+tpl_lesson_03,s1.1,Precipitation,True,1.0,Precipitation | Microwave | pulse | Backscattered | energy
+tpl_lesson_03,s2.1,Satellite view,True,1.0,Satellite view | Radar view | Intense rain line
+tpl_lesson_03,s2.1,Radar view,True,1.0,Satellite view | Radar view | Intense rain line
+tpl_lesson_03,s2.1,Intense rain line,True,1.0,Satellite view | Radar view | Intense rain line
+tpl_lesson_03,s3.1,4 mm drop,True,1.0,4 mm | drop | 4096 one-mm drops | Rellectivity | 4096 one-mm drops | Water content | mm drop | 4096 one-mm drops
+tpl_lesson_03,s3.1,4096 one-mm drops,True,1.0,4 mm | drop | 4096 one-mm drops | Rellectivity | 4096 one-mm drops | Water content | mm drop | 4096 one-mm drops
+tpl_lesson_03,s3.1,Reflectivity,False,0.9166666666666666,4 mm | drop | 4096 one-mm drops | Rellectivity | 4096 one-mm drops | Water content | mm drop | 4096 one-mm drops
+tpl_lesson_03,s3.1,Water content,True,1.0,4 mm | drop | 4096 one-mm drops | Rellectivity | 4096 one-mm drops | Water content | mm drop | 4096 one-mm drops
+tpl_lesson_04,s1.1,Stage,True,1.0,Stage | Discharge | 40 cfs
+tpl_lesson_04,s1.1,Discharge,True,1.0,Stage | Discharge | 40 cfs
+tpl_lesson_04,s2.1,Log blockage,True,1.0,Log blockage | Altered stage
+tpl_lesson_04,s2.1,Altered stage,True,1.0,Log blockage | Altered stage
+tpl_lesson_05,s1.1,Stage,True,1.0,40 ft?/s | Discharge | Stage
+tpl_lesson_05,s1.1,Discharge,True,1.0,40 ft?/s | Discharge | Stage
+tpl_lesson_05,s3.1,Flood threshold,True,1.0,Flood threshold: | water over banks | Warning sign
+tpl_lesson_05,s3.1,Warning sign,True,1.0,Flood threshold: | water over banks | Warning sign
+tpl_lesson_06,s1.1,Return period,False,0.3125,Pcrlrtrul | IC0-year | 1OCyear | CO-year | 10 Year | { | 10-year | {0 Year | 10-year | 2-ybJr | Annual peak flow | 2
+tpl_lesson_06,s1.1,Annual peak flow,True,1.0,Pcrlrtrul | IC0-year | 1OCyear | CO-year | 10 Year | { | 10-year | {0 Year | 10-year | 2-ybJr | Annual peak flow | 2
+tpl_lesson_06,s3.1,50-year record,True,1.0,50-year record | 50-year record | 150-year record | 150 | 151 | 100 | 51 | 1 | 100 | 151 | 2 | 50 | 10 | 51 | 151 | S0yean peciod | Return | period
+tpl_lesson_06,s3.1,150-year record,True,1.0,50-year record | 50-year record | 150-year record | 150 | 151 | 100 | 51 | 1 | 100 | 151 | 2 | 50 | 10 | 51 | 151 | S0yean peciod | Return | period
+tpl_lesson_06,s3.1,Return period,True,1.0,50-year record | 50-year record | 150-year record | 150 | 151 | 100 | 51 | 1 | 100 | 151 | 2 | 50 | 10 | 51 | 151 | S0yean peciod | Return | period
+tpl_lesson_07,s1.1,Infiltration,False,0.9166666666666666,Runoff | Inflltration
+tpl_lesson_07,s1.1,Runoff,True,1.0,Runoff | Inflltration
+tpl_lesson_07,s2.1,Evapotranspiration,True,1.0,Evapotranspiration | Minimal Runoff | Infiltration
+tpl_lesson_07,s2.1,Infiltration,True,1.0,Evapotranspiration | Minimal Runoff | Infiltration
+tpl_lesson_07,s2.1,Minimal Runoff,True,1.0,Evapotranspiration | Minimal Runoff | Infiltration
+tpl_lesson_07,s4.2,Forest,True,1.0,Forest | Peak | discharge | Runoff speed | City
+tpl_lesson_07,s4.2,City,True,1.0,Forest | Peak | discharge | Runoff speed | City
+tpl_lesson_07,s4.2,Runoff speed,True,1.0,Forest | Peak | discharge | Runoff speed | City
+tpl_lesson_07,s4.2,Peak discharge,True,1.0,Forest | Peak | discharge | Runoff speed | City
+tpl_lesson_08,s1.1,Macropores,True,1.0,Water flow | Macropores
+tpl_lesson_08,s1.1,Water flow,True,1.0,Water flow | Macropores
+tpl_lesson_08,s2.2,Saturated wedge,True,1.0,Saturated wedge | Lateral flow
+tpl_lesson_08,s2.2,Lateral flow,True,1.0,Saturated wedge | Lateral flow
+tpl_lesson_08,s3.1,Roots,True,1.0,Walter flow | Macropore | Roots
+tpl_lesson_08,s3.1,Water flow,False,0.9090909090909091,Walter flow | Macropore | Roots
+tpl_lesson_08,s3.1,Macropore,True,1.0,Walter flow | Macropore | Roots
+tpl_lesson_09,s1.1,Infiltration,False,0.9166666666666666,Inflltration | Runoff
+tpl_lesson_09,s1.1,Runoff,True,1.0,Inflltration | Runoff
+tpl_lesson_09,s2.2,Runoff,True,1.0,Runoff | Storm drain
+tpl_lesson_09,s2.2,Storm drain,True,1.0,Runoff | Storm drain
+tpl_lesson_10,s1.1,Primary porosity,True,1.0,Primary porosity | Secondary porosity | Porosity
+tpl_lesson_10,s1.1,Secondary porosity,True,1.0,Primary porosity | Secondary porosity | Porosity
+tpl_lesson_10,s3.1,Primary pores,True,1.0,Primary pores | Secondary fractures
+tpl_lesson_10,s3.1,Secondary fractures,True,1.0,Primary pores | Secondary fractures
+tpl_lesson_11,s1.1,Dry,True,1.0,Moisture Content | Saturated | Dry
+tpl_lesson_11,s1.1,Saturated,True,1.0,Moisture Content | Saturated | Dry
+tpl_lesson_11,s1.1,Moisture Content,True,1.0,Moisture Content | Saturated | Dry
+tpl_lesson_11,s2.2,Sand,True,1.0,Sand | Silt | Flow Rate | Flow Rate | Flow Rate | Clay
+tpl_lesson_11,s2.2,Silt,True,1.0,Sand | Silt | Flow Rate | Flow Rate | Flow Rate | Clay
+tpl_lesson_11,s2.2,Clay,True,1.0,Sand | Silt | Flow Rate | Flow Rate | Flow Rate | Clay
+tpl_lesson_11,s2.2,Flow Rate,True,1.0,Sand | Silt | Flow Rate | Flow Rate | Flow Rate | Clay
+tpl_lesson_13,s1.1,Point gauge,False,0.5454545454545454,Pothl gaupa | Iuv Unlenaity | hlgh [nlensly | Wloll inlansty | Ralnfall veriabon | Walerhe| bpundary
+tpl_lesson_13,s1.1,Watershed boundary,False,0.7777777777777778,Pothl gaupa | Iuv Unlenaity | hlgh [nlensly | Wloll inlansty | Ralnfall veriabon | Walerhe| bpundary
+tpl_lesson_13,s1.1,Rainfall variation,False,0.7777777777777778,Pothl gaupa | Iuv Unlenaity | hlgh [nlensly | Wloll inlansty | Ralnfall veriabon | Walerhe| bpundary
+tpl_lesson_13,s2.1,Wind,True,1.0,Wind | Rain droplets | Undercatch
+tpl_lesson_13,s2.1,Undercatch,True,1.0,Wind | Rain droplets | Undercatch
+tpl_lesson_13,s2.1,Rain droplets,True,1.0,Wind | Rain droplets | Undercatch
+tpl_lesson_13,s2.2,Standard gauge,True,1.0,Standard gauge | Narrow-bore tube | Service required
+tpl_lesson_13,s2.2,Narrow-bore tube,True,1.0,Standard gauge | Narrow-bore tube | Service required
+tpl_lesson_13,s2.2,Service required,True,1.0,Standard gauge | Narrow-bore tube | Service required
+tpl_lesson_13,s3.1,Radar beam,True,1.0,Shallow rain | Radar beam | Overshoot
+tpl_lesson_13,s3.1,Shallow rain,True,1.0,Shallow rain | Radar beam | Overshoot
+tpl_lesson_13,s3.1,Overshoot,True,1.0,Shallow rain | Radar beam | Overshoot
+tpl_lesson_13,s4.2,Gage A,True,1.0,Gage A | Gage B | Inconsistent data | Cr:1 | Gage B |  | 120 mm | 85 mm | . | 200 mm
+tpl_lesson_13,s4.2,Gage B,True,1.0,Gage A | Gage B | Inconsistent data | Cr:1 | Gage B |  | 120 mm | 85 mm | . | 200 mm
+tpl_lesson_13,s4.2,Inconsistent data,True,1.0,Gage A | Gage B | Inconsistent data | Cr:1 | Gage B |  | 120 mm | 85 mm | . | 200 mm
+tpl_lesson_14,s1.1,Reflected Energy,False,0.5625,Satellite Sensor | Reflected | Earth Surface | Energy
+tpl_lesson_14,s1.1,Satellite Sensor,True,1.0,Satellite Sensor | Reflected | Earth Surface | Energy
+tpl_lesson_14,s1.1,Earth Surface,True,1.0,Satellite Sensor | Reflected | Earth Surface | Energy
+tpl_lesson_14,s2.1,IMERG,True,1.0,IMERG | 30-minute | 10 km | mm/h
+tpl_lesson_14,s2.1,30-minute,True,1.0,IMERG | 30-minute | 10 km | mm/h
+tpl_lesson_14,s2.1,10 km,True,1.0,IMERG | 30-minute | 10 km | mm/h
+tpl_lesson_14,s2.1,mm/h,True,1.0,IMERG | 30-minute | 10 km | mm/h
+tpl_lesson_15,s1.1,Infiltration,False,0.9166666666666666,Infiitration | Runoff
+tpl_lesson_15,s1.1,Runoff,True,1.0,Infiitration | Runoff
+tpl_lesson_15,s2.1,Evapotranspiration,True,1.0,Evapotranspiration | Evapotranspiration | Wet soil
+tpl_lesson_15,s2.1,Wet soil,True,1.0,Evapotranspiration | Evapotranspiration | Wet soil
+tpl_lesson_15,s4.2,High moisture,True,1.0,High moisture | Low molsture
+tpl_lesson_15,s4.2,Low moisture,False,0.9166666666666666,High moisture | Low molsture
+tpl_lesson_16,s1.1,Reservoir,True,1.0,Reservoir | Turbine | Downstream flow
+tpl_lesson_16,s1.1,Turbine,True,1.0,Reservoir | Turbine | Downstream flow
+tpl_lesson_16,s1.1,Downstream flow,True,1.0,Reservoir | Turbine | Downstream flow
+tpl_lesson_16,s3.1,Natural flow,False,0.5833333333333333,Temperature | Natural | Dammed flow | flow
+tpl_lesson_16,s3.1,Dammed flow,True,1.0,Temperature | Natural | Dammed flow | flow
+tpl_lesson_16,s3.1,Temperature,True,1.0,Temperature | Natural | Dammed flow | flow
+tpl_lesson_16,s4.1,Electricity demand,True,1.0,Electricity demand | Hydro output | 12.00 | 12.30 | 1:00
+tpl_lesson_16,s4.1,Hydro output,True,1.0,Electricity demand | Hydro output | 12.00 | 12.30 | 1:00
+tpl_lesson_17,s1.1,Oxygen-18,True,1.0,Evaporation | Oxygen-18 | Deuterium | Precipitation
+tpl_lesson_17,s1.1,Deuterium,True,1.0,Evaporation | Oxygen-18 | Deuterium | Precipitation
+tpl_lesson_17,s1.1,Evaporation,True,1.0,Evaporation | Oxygen-18 | Deuterium | Precipitation
+tpl_lesson_17,s1.1,Precipitation,True,1.0,Evaporation | Oxygen-18 | Deuterium | Precipitation
+tpl_lesson_17,s3.1,Rainwater,True,1.0,Rainwater | Snowmelt | Stream | Water | Isotopic Signature
+tpl_lesson_17,s3.1,Snowmelt,True,1.0,Rainwater | Snowmelt | Stream | Water | Isotopic Signature
+tpl_lesson_17,s3.1,Stream Water,True,1.0,Rainwater | Snowmelt | Stream | Water | Isotopic Signature
+tpl_lesson_17,s3.1,Isotopic Signature,True,1.0,Rainwater | Snowmelt | Stream | Water | Isotopic Signature
+tpl_lesson_19,s1.1,Storage,True,1.0,Storage | Peak reduction
+tpl_lesson_19,s1.1,Peak reduction,True,1.0,Storage | Peak reduction
+tpl_lesson_19,s2.1,Storm sewer,False,0.4545454545454546,Overflow | Storm  | sewer
+tpl_lesson_19,s2.1,Overflow,True,1.0,Overflow | Storm  | sewer
+tpl_lesson_19,s4.1,Parking lot,False,0.21052631578947367,Runoff | Underground storage | Controlled release
+tpl_lesson_19,s4.1,Underground storage,True,1.0,Runoff | Underground storage | Controlled release
+tpl_topic_switch_01,s1.1,Rain intensity,True,1.0,Rain intensity | Duration
+tpl_topic_switch_01,s1.1,Duration,True,1.0,Rain intensity | Duration
+tpl_topic_switch_01,s1.2,Runoff,True,1.0,Runoff | Runoff | Inflitration
+tpl_topic_switch_01,s1.2,Infiltration,False,0.8333333333333334,Runoff | Runoff | Inflitration
+tpl_topic_switch_08,s1.1,Infiltration,False,0.8333333333333334,Inflitration | Surface Runoff | Wetland | Storage
+tpl_topic_switch_08,s1.1,Surface Runoff,True,1.0,Inflitration | Surface Runoff | Wetland | Storage
+tpl_topic_switch_08,s1.1,Wetland Storage,True,1.0,Inflitration | Surface Runoff | Wetland | Storage
+tpl_topic_switch_09,s1.1,Tracer entry,True,1.0,Tracer entry | Tracer entry | Tracer entry | Water exit | Water exit | Water exit | Water exit | nestels1eec; | Resldence | Residence | Water exit | Ime | time | tlme
+tpl_topic_switch_09,s1.1,Water exit,True,1.0,Tracer entry | Tracer entry | Tracer entry | Water exit | Water exit | Water exit | Water exit | nestels1eec; | Resldence | Residence | Water exit | Ime | time | tlme
+tpl_topic_switch_09,s1.1,Residence time,False,0.6428571428571428,Tracer entry | Tracer entry | Tracer entry | Water exit | Water exit | Water exit | Water exit | nestels1eec; | Resldence | Residence | Water exit | Ime | time | tlme

@@ -1,0 +1,12 @@
+Message type,n,Correct,Accuracy (%)
+HydroLLM textbook,100,99,99.0
+HydroLLM research article,100,100,100.0
+Everyday request (CLINC150),25,24,96.0
+Out-of-scope request (CLINC150),25,25,100.0
+Conversation (CLINC150),30,29,96.7
+Other science (MMLU),30,30,100.0
+"Water words, not hydrology",30,30,100.0
+Lesson request,20,20,100.0
+Vague follow-up,19,19,100.0
+On-topic follow-up,9,9,100.0
+Topic switch,10,8,80.0

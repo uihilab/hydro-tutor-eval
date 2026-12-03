@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Snowpack Melt Switch: SWE & Rain-on-Snow Flooding</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f0f9ff;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--surface-dim);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover { background: #e2e8f0; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The Snowpack Melt Switch: SWE & Rain-on-Snow Flooding</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Snow Water Equivalent (SWE)</span>
+        <span class="hud-value" id="hudSWE" style="color: var(--chart-1);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Melt Discharge Rate</span>
+        <span class="hud-value" id="hudMelt" style="color: var(--success);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Downstream River Stage</span>
+        <span class="hud-value" id="hudStage" style="color: var(--on-surface);">—</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Air Temperature (°C)</span>
+          <span id="tempVal">-2°C (Sub-Freezing)</span>
+        </div>
+        <input type="range" id="tempSlider" min="-10" max="15" value="-2">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Weather (snow or rain set by temperature)</span>
+          <span id="stormModeVal">Steady Storm (1 in/day)</span>
+        </div>
+        <input type="range" id="modeSlider" min="0" max="2" value="1">
+      </div>
+
+      <div class="button-group">
+        <button id="rosBtn" class="primary">Warm Rain-on-Snow Surge</button>
+        <button id="resetBtn">Reset Season</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Topography profile: Alpine peak slopes down to valley river basin on right
+    function getElevation(x) {
+      // The river's banks stand 8 ft above its bed (y 490), so water tops them exactly at flood stage
+      const BANK_Y = 490 - 8 * 12;
+      if (x < 620) {
+        return 140 + Math.pow(x / 620, 1.8) * (BANK_Y - 140); // Mountain slope down to the left bank
+      } else if (x < 850) {
+        const dx = x - 735;
+        return BANK_Y + (1 - (dx * dx) / (115 * 115)) * (495 - BANK_Y); // River channel
+      } else {
+        return BANK_Y - ((x - 850) / 150) * 20; // Floodplain rising on the right
+      }
+    }
+
+    // ==========================================
+    // SNOW HYDROLOGY (inches of water, days). 1 second on screen = 1 day.
+    // ==========================================
+    const DAYS_PER_SEC = 1;
+    const DDF = 0.18;                  // degree-day melt factor, in/°C/day (~4.5 mm/°C/day)
+    const STORM_MELT_BOOST = 1.6;      // warm, humid, windy storms melt faster than sunshine
+    const SNOW_DENSITY = 0.3;          // settled snow: depth = SWE / density
+    const RUNOFF_BARE = 0.6;           // share of rain that runs off unfrozen bare ground
+    const RUNOFF_SNOWY = 0.95;         // snow-covered / frozen ground sheds nearly everything
+    const K_BASIN = 2;                 // days: basin storage drains to the river (linear reservoir)
+    const BASEFLOW = 0.1;              // in/day
+    const STORM_RATES = [0, 1, 3];     // in/day of precipitation: clear, steady storm, heavy storm
+
+    let tempC = -2;
+    let stormMode = 1;
+    let sweInches = 18.4;
+    let basinStore = BASEFLOW * K_BASIN;  // water on its way to the river
+    let meltRate = 0, rainRate = 0, snowRate = 0, runoffRate = 0;
+    let riverStage = 3.2;
+
+    // Snow below 0°C, rain above 2°C, a mix in between
+    const rainFraction = (t) => Math.max(0, Math.min(1, t / 2));
+    const riverQ = () => basinStore / K_BASIN;                       // in/day reaching the river
+    const stageOf = (q) => 3.2 + 2.6 * Math.pow(Math.max(0, q - BASEFLOW), 0.6);   // rating curve
+    const snowDepthPx = () => Math.min(80, sweInches / SNOW_DENSITY * 0.8);
+
+    const particles = [];
+    const meltWaterStreaks = [];
+
+    function updateHUD() {
+      document.getElementById('hudSWE').textContent = `${sweInches.toFixed(1)} in`;
+      document.getElementById('hudMelt').textContent = `${meltRate.toFixed(1)} in/day`;
+      const stageHUD = document.getElementById('hudStage');
+      stageHUD.textContent = `${riverStage.toFixed(1)} ft`;
+      stageHUD.style.color = riverStage > 8.0 ? "var(--error)" : riverStage > 5.5 ? "var(--chart-3)" : "var(--on-surface)";
+    }
+
+    function tempLabel() {
+      if (tempC < 0) return `${tempC}°C (Sub-Freezing)`;
+      if (tempC === 0) return `0°C (At the Melting Point)`;
+      return `${tempC}°C (${tempC < 2 ? 'Rain-Snow Mix' : 'Above Freezing'})`;
+    }
+    function modeLabel() {
+      return ["Clear Skies", "Steady Storm (1 in/day)", "Heavy Storm (3 in/day)"][stormMode];
+    }
+
+    // Controls
+    document.getElementById('tempSlider').addEventListener('input', (e) => {
+      tempC = parseInt(e.target.value);
+      document.getElementById('tempVal').textContent = tempLabel();
+    });
+    document.getElementById('modeSlider').addEventListener('input', (e) => {
+      stormMode = parseInt(e.target.value);
+      document.getElementById('stormModeVal').textContent = modeLabel();
+    });
+    function setControls(t, m) {
+      tempC = t; stormMode = m;
+      document.getElementById('tempSlider').value = t;
+      document.getElementById('modeSlider').value = m;
+      document.getElementById('tempVal').textContent = tempLabel();
+      document.getElementById('stormModeVal').textContent = modeLabel();
+    }
+    document.getElementById('rosBtn').addEventListener('click', () => setControls(9, 2));   // warm atmospheric river
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      setControls(-2, 1);
+      sweInches = 18.4;
+      basinStore = BASEFLOW * K_BASIN;
+      riverStage = stageOf(riverQ());
+      particles.length = 0;
+      meltWaterStreaks.length = 0;
+      updateHUD();
+    });
+
+    function stepHydrology(dtDays) {
+      const P = STORM_RATES[stormMode];
+      const fr = rainFraction(tempC);
+      rainRate = P * fr;
+      snowRate = P * (1 - fr);
+      // Degree-day melt, faster in a warm storm; plus the heat the warm rain carries (P T / 80)
+      const potMelt = tempC > 0 ? DDF * tempC * (rainRate > 0 ? STORM_MELT_BOOST : 1) + rainRate * tempC / 80 : 0;
+      sweInches += snowRate * dtDays;
+      meltRate = Math.min(potMelt, sweInches / dtDays);
+      sweInches = Math.max(0, sweInches - meltRate * dtDays);
+      // Everything that is not stored as snow heads for the river
+      const coef = sweInches > 0.2 ? RUNOFF_SNOWY : RUNOFF_BARE;
+      runoffRate = meltRate * RUNOFF_SNOWY + rainRate * coef;
+      basinStore += (runoffRate + BASEFLOW - basinStore / K_BASIN) * dtDays;
+      riverStage = stageOf(riverQ());
+    }
+
+    let frame = 0, lastTime = null;
+    function loop() {
+      frame++;
+      const now = performance.now();
+      const dt = lastTime === null ? 0 : Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+      stepHydrology(dt * DAYS_PER_SEC);
+      const snowDepth = snowDepthPx();
+
+      // 1. Falling precipitation: snowflakes and/or raindrops, in proportion to the storm
+      const P = STORM_RATES[stormMode];
+      if (P > 0 && particles.length < 200) {
+        const n = Math.random() < P * 0.9 ? 1 : 0;
+        for (let k = 0; k < n; k++) {
+          const isSnow = Math.random() >= rainFraction(tempC);
+          particles.push(isSnow
+            ? { x: Math.random() * 650, y: 20 + Math.random() * 20, vx: -0.5 + Math.random(), vy: 1.2 + Math.random() * 0.8, isSnow: true, size: 2.5 + Math.random() * 2 }
+            : { x: Math.random() * 650, y: 20 + Math.random() * 20, vx: 1 + Math.random() * 0.5, vy: 6 + Math.random() * 2, isSnow: false, size: 2.2 });
+        }
+      }
+      // Meltwater trickling down the slope, in proportion to the melt
+      if (meltRate > 0.05 && Math.random() < meltRate * 0.25) {
+        const x = 100 + Math.random() * 480;
+        meltWaterStreaks.push({ x, y: getElevation(x) - 2, len: 12 + Math.random() * 14, alpha: 0.9 });
+      }
+
+      const k = 60 * dt;   // particle motion scaled to time
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * k;
+        p.y += p.vy * k;
+        if (p.y >= getElevation(p.x) - (p.isSnow ? snowDepth : 0) || p.x > 850) particles.splice(i, 1);
+      }
+      for (let i = meltWaterStreaks.length - 1; i >= 0; i--) {
+        const m = meltWaterStreaks[i];
+        m.x += 2.2 * k;
+        m.y = getElevation(m.x) - 1;
+        m.alpha -= 0.012 * k;
+        if (m.alpha <= 0 || m.x > 670) meltWaterStreaks.splice(i, 1);
+      }
+
+      if (frame % 10 === 0) updateHUD();
+
+      // ==========================================
+      // CANVAS RENDERING
+      // ==========================================
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // 1. Sky Gradient (Shifts from crisp winter cyan to stormy grey)
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, 420);
+      if (STORM_RATES[stormMode] > 0 && tempC > 0) {
+        skyGrad.addColorStop(0, '#64748b'); // Stormy, raining
+        skyGrad.addColorStop(1, '#94a3b8');
+      } else if (tempC <= 0) {
+        skyGrad.addColorStop(0, '#bae6fd'); // Clear alpine cold
+        skyGrad.addColorStop(1, '#e0f2fe');
+      } else {
+        skyGrad.addColorStop(0, '#7dd3fc');
+        skyGrad.addColorStop(1, '#fef08a'); // Warm spring sun
+      }
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // 2. Distant Soft Mountain Ridges
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.4)';
+      ctx.beginPath();
+      ctx.moveTo(0, 380);
+      ctx.lineTo(210, 210);
+      ctx.lineTo(440, 340);
+      ctx.lineTo(660, 240);
+      ctx.lineTo(840, 360);
+      ctx.lineTo(1000, 310);
+      ctx.lineTo(1000, 625);
+      ctx.lineTo(0, 625);
+      ctx.closePath();
+      ctx.fill();
+
+      // 3. Subsurface Alpine Earth & Bedrock
+      const earthGrad = ctx.createLinearGradient(0, 140, 0, 625);
+      earthGrad.addColorStop(0, '#57534e');
+      earthGrad.addColorStop(0.35, '#3f3f46');
+      earthGrad.addColorStop(1.0, '#18181b');
+      ctx.fillStyle = earthGrad;
+
+      ctx.beginPath();
+      ctx.moveTo(0, 625);
+      ctx.lineTo(0, getElevation(0));
+      for (let x = 10; x <= 1000; x += 15) {
+        ctx.lineTo(x, getElevation(x));
+      }
+      ctx.lineTo(1000, 625);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ground Vegetation / Bedrock Line
+      ctx.beginPath();
+      ctx.moveTo(0, getElevation(0));
+      for (let x = 10; x <= 1000; x += 15) {
+        ctx.lineTo(x, getElevation(x));
+      }
+      ctx.strokeStyle = '#15803d'; // Green meadow
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // 4. Physical Snowpack Layer (Blanket over mountain slope)
+      if (snowDepth > 0) {
+        ctx.save();
+        ctx.beginPath();
+        // Top surface of snow
+        ctx.moveTo(0, getElevation(0) - snowDepth);
+        for (let x = 10; x <= 620; x += 15) {
+          ctx.lineTo(x, getElevation(x) - snowDepth * (1 - (x / 620) * 0.45));
+        }
+        // Base of snow on ground
+        for (let x = 620; x >= 0; x -= 15) {
+          ctx.lineTo(x, getElevation(x));
+        }
+        ctx.closePath();
+
+        const snowGrad = ctx.createLinearGradient(0, 100, 0, 450);
+        snowGrad.addColorStop(0, '#ffffff');
+        snowGrad.addColorStop(1, '#e2e8f0');
+        ctx.fillStyle = snowGrad;
+        ctx.fill();
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 5. Flowing Meltwater Streaks down the slope
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      for (let m of meltWaterStreaks) {
+        ctx.save();
+        ctx.globalAlpha = m.alpha;
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(m.x - m.len, m.y - m.len * 0.4);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 6. Downstream River Valley & Dynamic Stage Level
+      const baseRiverBedY = 490;
+      const stagePx = riverStage * 12; // 1 ft = 12 px
+      const currentWaterY = baseRiverBedY - stagePx;
+
+      // Water fills the valley up to its level, spreading over the banks when it floods
+      let wx0 = 735, wx1 = 735;
+      while (wx0 > 0 && getElevation(wx0 - 1) > currentWaterY) wx0--;
+      while (wx1 < V_WIDTH && getElevation(wx1 + 1) > currentWaterY) wx1++;
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.7)';
+      ctx.beginPath();
+      ctx.moveTo(wx0, currentWaterY);
+      for (let x = wx0; x <= wx1; x += 3) ctx.lineTo(x, Math.max(currentWaterY, getElevation(x)));
+      ctx.lineTo(wx1, currentWaterY);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(wx0, currentWaterY);
+      ctx.lineTo(wx1, currentWaterY);
+      ctx.stroke();
+
+      // Flood Line Threshold
+      const floodThresholdY = baseRiverBedY - 8.0 * 12; // 8.0 ft stage
+      const isFlooded = currentWaterY <= floodThresholdY;
+
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = isFlooded ? '#ef4444' : 'rgba(239, 68, 68, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(630, floodThresholdY);
+      ctx.lineTo(860, floodThresholdY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Flood Status Badge
+      const badgeX = 740;
+      const badgeY = floodThresholdY - 22;
+      ctx.fillStyle = isFlooded ? '#ef4444' : '#f8fafc';
+      ctx.beginPath();
+      ctx.roundRect(badgeX - 65, badgeY - 12, 130, 24, 6);
+      ctx.fill();
+      ctx.strokeStyle = isFlooded ? '#ffffff' : '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = isFlooded ? '#ffffff' : '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(isFlooded ? "CRITICAL FLOOD STAGE!" : "Valley Flood Stage", badgeX, badgeY);
+
+      // 7. Render Precipitation Particles (Snowflakes vs Raindrops)
+      for (let p of particles) {
+        ctx.save();
+        if (p.isSnow) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - p.vx * 1.5, p.y - p.vy * 1.5);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 8. Alpine SNOTEL Snowpack Depth Gauge
+      const gageX = 280;
+      const gageGroundY = getElevation(gageX);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(gageX - 2, gageGroundY - 90, 4, 90);
+
+      // Depth ticks
+      for (let y = gageGroundY - 80; y <= gageGroundY; y += 15) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(gageX - 4, y, 8, 2);
+      }
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("USGS / SNOTEL GAGE", gageX, gageGroundY - 100);
+
+      // 9. Pedagogical Law Annotation
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      const storming = STORM_RATES[stormMode] > 0, hasSnow = sweInches > 0.2;
+      ctx.fillText(
+        tempC <= 0
+          ? (storming ? "SUB-FREEZING: snow piles up, storing the water on the mountain (SWE)" : "SUB-FREEZING: the snowpack holds its water")
+          : storming && hasSnow ? "RAIN-ON-SNOW: rain plus fast storm melt reach the river together"
+          : storming ? "RAIN ON BARE GROUND: part soaks in, the rest runs off"
+          : hasSnow ? "THAW: warm days melt the snow gradually, feeding the river"
+          : "SNOW GONE: the river falls back toward baseflow",
+        500,
+        50
+      );
+
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    updateHUD();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

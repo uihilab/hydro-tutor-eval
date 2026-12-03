@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Detention Pond Peak Shaver: Orifice Sizing & Level-Pool Routing</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--surface-dim);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover { background: #e2e8f0; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The Detention Pond Peak Shaver: Orifice Sizing & Level-Pool Routing</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Peak Inflow (Qin)</span>
+        <span class="hud-value" id="hudQin" style="color: var(--error);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Peak Outflow (Qout)</span>
+        <span class="hud-value" id="hudQout" style="color: var(--chart-1);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Peak Reduction (Shaving)</span>
+        <span class="hud-value" id="hudReduction" style="color: var(--success);">—</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Low-Flow Orifice Diameter</span>
+          <span id="orificeVal">18 inches (Restricted Release)</span>
+        </div>
+        <input type="range" id="orificeSlider" min="8" max="36" value="18">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Design Storm (return period)</span>
+          <span id="stormVal">25-year storm</span>
+        </div>
+        <input type="range" id="stormSlider" min="1" max="4" value="2">
+      </div>
+
+      <div class="button-group">
+        <button id="surgeBtn" class="primary">Trigger Inflow Surge</button>
+        <button id="resetBtn">Reset Pond</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ==========================================
+    // POND GEOMETRY (real units; the drawing is vertically exaggerated)
+    // ==========================================
+    const BED_Y = 500;                 // pond floor
+    const TOP_Y = 240;                 // embankment top
+    const PX_PER_FT_V = 40;            // vertical scale
+    const H_PX_PER_FT = 3;             // horizontal scale
+    const DEPTH_TOP_FT = (BED_Y - TOP_Y) / PX_PER_FT_V; // 6.5 ft to the embankment top
+    const RISER_CREST_FT = 5.0;        // overflow crest of the riser box
+    const FLOOR_W_FT = 120;            // pond floor width in this section
+    const SIDE_SLOPE = 3;              // 3 horizontal : 1 vertical side slopes
+    const POND_LEN_FT = 250;           // pond length perpendicular to the section
+    const FLOOR_X0 = 120, FLOOR_X1 = FLOOR_X0 + FLOOR_W_FT * H_PX_PER_FT;
+
+    const yAtDepth = (d) => BED_Y - d * PX_PER_FT_V;
+    const xLeftAt = (d) => FLOOR_X0 - SIDE_SLOPE * d * H_PX_PER_FT;
+    const xRightAt = (d) => FLOOR_X1 + SIDE_SLOPE * d * H_PX_PER_FT;
+
+    // Storage in a trapezoidal basin: each extra foot of depth holds more water
+    const storageAt = (d) => POND_LEN_FT * (FLOOR_W_FT * d + SIDE_SLOPE * d * d);
+    function depthFor(V) {
+      if (V <= 0) return 0;
+      const a = SIDE_SLOPE, b = FLOOR_W_FT;
+      return (-b + Math.sqrt(b * b + 4 * a * V / POND_LEN_FT)) / (2 * a);
+    }
+
+    // ==========================================
+    // HYDRAULICS
+    // ==========================================
+    const G = 32.2;
+    const CD_ORIFICE = 0.6;
+    const C_WEIR = 3.3, RISER_WEIR_LEN_FT = 12;    // sharp-crested weir around the riser top
+    const C_EMBANK = 2.6, EMBANK_LEN_FT = 100;     // broad-crested flow over the embankment
+
+    let orificeDiamInches = 18;
+    let stormIdx = 2; // 1..4
+
+    // Orifice: Q = Cd A sqrt(2 g h), h measured to the orifice centre.
+    // While the opening is only partly submerged, flow area and head shrink with depth.
+    function orificeQ(d) {
+      const D = orificeDiamInches / 12;
+      const A = Math.PI * D * D / 4;
+      if (d <= 0) return 0;
+      if (d >= D) return CD_ORIFICE * A * Math.sqrt(2 * G * (d - D / 2));
+      return CD_ORIFICE * A * (d / D) * Math.sqrt(2 * G * d / 2);
+    }
+    // Weir: Q = C L H^1.5 over the riser crest, then over the embankment top
+    const riserWeirQ = (d) => (d > RISER_CREST_FT ? C_WEIR * RISER_WEIR_LEN_FT * Math.pow(d - RISER_CREST_FT, 1.5) : 0);
+    const embankQ = (d) => (d > DEPTH_TOP_FT ? C_EMBANK * EMBANK_LEN_FT * Math.pow(d - DEPTH_TOP_FT, 1.5) : 0);
+    const outflowQ = (d) => orificeQ(d) + riserWeirQ(d) + embankQ(d);
+
+    // Inflow hydrograph from the developed catchment: fast rise, slow recession
+    // (gamma shape), peaking TP_MIN after the storm starts. Peak flows for the
+    // return periods follow typical ratios to the 10-year peak.
+    const TP_MIN = 25;
+    const STORMS = [
+      { label: "10-year storm", peak: 60 },
+      { label: "25-year storm", peak: 75 },
+      { label: "50-year storm", peak: 87 },
+      { label: "100-year storm", peak: 99 },
+    ];
+    const storms = []; // { t0, peak }
+    function inflowAt(tMin) {
+      let q = 0;
+      for (const st of storms) {
+        const x = (tMin - st.t0) / TP_MIN;
+        if (x > 0) q += st.peak * x * x * Math.exp(2 * (1 - x));
+      }
+      return q;
+    }
+
+    // ==========================================
+    // SIMULATION STATE (level-pool routing: dS/dt = I - O)
+    // ==========================================
+    const SIM_MIN_PER_SEC = 10;
+    const STEP_MS = 1000 / 60;
+    const DT_MIN = SIM_MIN_PER_SEC / 60;
+    const SUBSTEPS = 4;
+    const PLOT_MIN = 480;
+
+    let simMin = 0;
+    let volume = 0;       // ft^3 (dry basin)
+    let depth = 0;        // ft
+    let qIn = 0, qOut = 0;
+    let event = null;     // hydrographs recorded since the last trigger
+
+    function stepRouting() {
+      const h = DT_MIN / SUBSTEPS;
+      for (let n = 0; n < SUBSTEPS; n++) {
+        const i = inflowAt(simMin);
+        const o = outflowQ(depth);
+        volume = Math.max(0, volume + (i - o) * h * 60);
+        depth = depthFor(volume);
+        simMin += h;
+      }
+      qIn = inflowAt(simMin);
+      qOut = outflowQ(depth);
+    }
+
+    function recordEvent() {
+      if (!event) return;
+      const t = simMin - event.t0;
+      if (t > PLOT_MIN) return;
+      if (t - event.lastRecT >= 1) {
+        event.series.push([t, qIn, qOut]);
+        event.lastRecT = t;
+      }
+      if (qIn > event.peakIn) event.peakIn = qIn;
+      if (qOut > event.peakOut) { event.peakOut = qOut; event.peakOutT = t; }
+      event.maxDepth = Math.max(event.maxDepth, depth);
+    }
+    // Outflow peak has passed once outflow has clearly turned down after the inflow peak
+    function outPeakPassed() {
+      if (!event) return false;
+      const t = simMin - event.t0;
+      return t > TP_MIN * 1.5 && event.peakOut > 0.5 && qOut < event.peakOut * 0.98;
+    }
+
+    const inflowDrops = [];
+    const jetDrops = [];
+
+    // ==========================================
+    // HUD AND CONTROLS
+    // ==========================================
+    function updateHUD() {
+      const qinEl = document.getElementById('hudQin');
+      const qoutEl = document.getElementById('hudQout');
+      const redEl = document.getElementById('hudReduction');
+      if (!event) {
+        qinEl.textContent = '—';
+        qoutEl.textContent = '—';
+        redEl.textContent = '—';
+        return;
+      }
+      qinEl.textContent = `${Math.round(event.peakIn)} cfs`;
+      qoutEl.textContent = `${Math.round(event.peakOut)} cfs`;
+      if (outPeakPassed()) {
+        const red = Math.round((1 - event.peakOut / event.peakIn) * 100);
+        redEl.textContent = `${red}% Shaved`;
+      } else {
+        redEl.textContent = '…';
+      }
+    }
+
+    function orificeLabel() {
+      return `${orificeDiamInches} in (${orificeDiamInches > 24 ? 'High Discharge' : 'Restricted'})`;
+    }
+
+    document.getElementById('orificeSlider').addEventListener('input', (e) => {
+      orificeDiamInches = parseInt(e.target.value);
+      document.getElementById('orificeVal').textContent = orificeLabel();
+    });
+
+    document.getElementById('stormSlider').addEventListener('input', (e) => {
+      stormIdx = parseInt(e.target.value);
+      document.getElementById('stormVal').textContent = STORMS[stormIdx - 1].label;
+    });
+
+    document.getElementById('surgeBtn').addEventListener('click', () => {
+      storms.push({ t0: simMin, peak: STORMS[stormIdx - 1].peak });
+      event = { t0: simMin, series: [[0, qIn, qOut]], lastRecT: 0, peakIn: qIn, peakOut: qOut, peakOutT: 0, maxDepth: depth };
+      updateHUD();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      storms.length = 0;
+      event = null;
+      volume = 0; depth = 0; qIn = 0; qOut = 0;
+      inflowDrops.length = 0;
+      jetDrops.length = 0;
+      updateHUD();
+    });
+
+    document.getElementById('orificeVal').textContent = orificeLabel();
+
+    // ==========================================
+    // MAIN LOOP (fixed time step, independent of display refresh rate)
+    // ==========================================
+    let frame = 0;
+    let lastTime = null;
+    let simBacklog = 0;
+    function loop() {
+      const now = performance.now();
+      if (lastTime !== null) simBacklog += Math.min(now - lastTime, 100);
+      lastTime = now;
+      while (simBacklog >= STEP_MS) {
+        simBacklog -= STEP_MS;
+        stepSim();
+      }
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    const RISER_X0 = 482, RISER_X1 = 522, RISER_WALL = 6;
+    const OUTLET_X1 = 612;
+
+    function stepSim() {
+      frame++;
+      stepRouting();
+      recordEvent();
+
+      // Inflow drops leave the inlet pipe at a rate that follows the inflow
+      if (Math.random() < qIn / 40) {
+        inflowDrops.push({ x: 72, y: 262, vx: 2.5 + Math.random() * 2, vy: 0.5 + Math.random(), r: 3.5 });
+      }
+      for (let i = inflowDrops.length - 1; i >= 0; i--) {
+        const p = inflowDrops[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.2;
+        const floorY = depth > 0.02 ? yAtDepth(depth) : BED_Y;
+        if (p.y >= floorY || p.x > FLOOR_X1) inflowDrops.splice(i, 1);
+      }
+
+      // Outlet jet: rate follows the outflow
+      if (Math.random() < qOut / 25) {
+        jetDrops.push({ x: OUTLET_X1, y: BED_Y - 9, vx: 1 + Math.sqrt(qOut) * 0.35, vy: (Math.random() - 0.5) * 0.4, r: 3 });
+      }
+      for (let i = jetDrops.length - 1; i >= 0; i--) {
+        const p = jetDrops[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.12;
+        if (p.x > 628 || p.y > BED_Y + 60) jetDrops.splice(i, 1);
+      }
+
+      if (frame % 10 === 0) updateHUD();
+    }
+
+    // ==========================================
+    // CANVAS RENDERING
+    // ==========================================
+    function render() {
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, 630, V_HEIGHT);
+      ctx.clip();
+
+      // ---------- LEFT PANE: BASIN CROSS-SECTION ----------
+      const topL = xLeftAt(DEPTH_TOP_FT), topR = xRightAt(DEPTH_TOP_FT);
+      const EMBANK_TOP_X1 = topR + 40;
+      ctx.fillStyle = '#57534e';
+      ctx.beginPath();
+      ctx.moveTo(0, TOP_Y);
+      ctx.lineTo(topL, TOP_Y);
+      ctx.lineTo(FLOOR_X0, BED_Y);
+      ctx.lineTo(FLOOR_X1, BED_Y);
+      ctx.lineTo(topR, TOP_Y);
+      ctx.lineTo(EMBANK_TOP_X1, TOP_Y);
+      ctx.lineTo(OUTLET_X1, BED_Y);
+      ctx.lineTo(630, BED_Y);
+      ctx.lineTo(630, V_HEIGHT);
+      ctx.lineTo(0, V_HEIGHT);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(0, TOP_Y);
+      ctx.lineTo(topL, TOP_Y);
+      ctx.lineTo(FLOOR_X0, BED_Y);
+      ctx.lineTo(FLOOR_X1, BED_Y);
+      ctx.lineTo(topR, TOP_Y);
+      ctx.lineTo(EMBANK_TOP_X1, TOP_Y);
+      ctx.lineTo(OUTLET_X1, BED_Y);
+      ctx.stroke();
+
+      // Stored water
+      const wetY = yAtDepth(Math.min(depth, DEPTH_TOP_FT));
+      if (depth > 0.01) {
+        const dd = Math.min(depth, DEPTH_TOP_FT);
+        ctx.beginPath();
+        ctx.moveTo(xLeftAt(dd), wetY);
+        ctx.lineTo(xRightAt(dd), wetY);
+        ctx.lineTo(FLOOR_X1, BED_Y);
+        ctx.lineTo(FLOOR_X0, BED_Y);
+        ctx.closePath();
+        const pondGrad = ctx.createLinearGradient(0, wetY, 0, BED_Y);
+        pondGrad.addColorStop(0, '#38bdf8');
+        pondGrad.addColorStop(1, '#0284c7');
+        ctx.fillStyle = pondGrad;
+        ctx.fill();
+      }
+      // Overtopping: a sheet of water over the embankment top and down its back slope
+      if (depth > DEPTH_TOP_FT) {
+        const th = Math.max(3, (depth - DEPTH_TOP_FT) * PX_PER_FT_V);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.beginPath();
+        ctx.moveTo(xLeftAt(DEPTH_TOP_FT), TOP_Y - th);
+        ctx.lineTo(EMBANK_TOP_X1, TOP_Y - th);
+        ctx.lineTo(OUTLET_X1 + 6, BED_Y - 4);
+        ctx.lineTo(OUTLET_X1, BED_Y);
+        ctx.lineTo(EMBANK_TOP_X1, TOP_Y);
+        ctx.lineTo(xLeftAt(DEPTH_TOP_FT), TOP_Y);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Riser crest level marker
+      const crestY = yAtDepth(RISER_CREST_FT);
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.6)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(xLeftAt(RISER_CREST_FT), crestY);
+      ctx.lineTo(RISER_X0, crestY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Inlet pipe
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 250, 75, 25);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText("INLET PIPE", 12, 266);
+      ctx.fillStyle = '#0284c7';
+      for (const p of inflowDrops) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Outlet barrel through the embankment
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(RISER_X1, BED_Y - 18, OUTLET_X1 - RISER_X1, 18);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.fillText("OUTLET BARREL", RISER_X1 + 8, BED_Y - 6);
+
+      // Riser box in section: hollow, with the orifice as an opening at the base
+      // of its pond-side wall (drawn at the same vertical scale as the depth)
+      const orificeTopY = BED_Y - (orificeDiamInches / 12) * PX_PER_FT_V;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(RISER_X0, crestY, RISER_X1 - RISER_X0, BED_Y - crestY);
+      if (qOut > 0.05) {
+        // Water falling through the riser to the outlet barrel
+        const overflowing = depth > RISER_CREST_FT;
+        ctx.fillStyle = overflowing ? 'rgba(2, 132, 199, 0.75)' : 'rgba(2, 132, 199, 0.55)';
+        const fallTop = overflowing ? crestY : Math.max(orificeTopY, BED_Y - 18);
+        ctx.fillRect(RISER_X0 + RISER_WALL, fallTop, RISER_X1 - RISER_X0 - 2 * RISER_WALL, BED_Y - fallTop);
+      }
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(RISER_X0, crestY, RISER_WALL, orificeTopY - crestY);          // pond-side wall above orifice
+      ctx.fillRect(RISER_X1 - RISER_WALL, crestY, RISER_WALL, BED_Y - crestY);   // back wall
+      // Water entering through the orifice opening
+      if (depth > 0.01) {
+        ctx.fillStyle = '#0284c7';
+        const top = Math.max(orificeTopY, wetY);
+        ctx.fillRect(RISER_X0, top, RISER_WALL, BED_Y - top);
+      }
+      // Overflow nappe over the riser crest
+      if (depth > RISER_CREST_FT) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(RISER_X0 - 2, wetY, RISER_WALL + 6, crestY - wetY + 2);
+      }
+
+      ctx.fillStyle = '#0284c7';
+      for (const p of jetDrops) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Labels
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#ef4444';
+      ctx.fillText(`RISER OVERFLOW CREST (${RISER_CREST_FT.toFixed(1)} ft)`, RISER_X0 - 6, crestY - 6);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(`ORIFICE ${orificeDiamInches} in`, RISER_X0 - 40, BED_Y + 18);
+      ctx.fillText(`Water depth: ${depth.toFixed(1)} ft`, (FLOOR_X0 + FLOOR_X1) / 2, BED_Y + 40);
+      if (depth > DEPTH_TOP_FT) {
+        ctx.fillStyle = '#ef4444';
+        ctx.fillText("EMBANKMENT OVERTOPPED", (FLOOR_X0 + FLOOR_X1) / 2, TOP_Y - 30);
+      } else if (depth > RISER_CREST_FT) {
+        ctx.fillStyle = '#d97706';
+        ctx.fillText("RISER OVERFLOW ACTIVE", (FLOOR_X0 + FLOOR_X1) / 2, TOP_Y - 30);
+      }
+      ctx.fillStyle = '#64748b';
+      ctx.font = '9px sans-serif';
+      ctx.fillText("Cross-section, vertical scale exaggerated ~13x", (FLOOR_X0 + FLOOR_X1) / 2, BED_Y + 58);
+      ctx.restore();
+
+      // Pane divider
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(630, 0);
+      ctx.lineTo(630, V_HEIGHT);
+      ctx.stroke();
+
+      // ---------- RIGHT PANE: INFLOW vs OUTFLOW ----------
+      const plotLeft = 690;
+      const plotTop = 110;
+      const plotWidth = 250;
+      const plotHeight = 440;
+      const peakSoFar = event ? Math.max(event.peakIn, event.peakOut) : 0;
+      const yMax = Math.max(100, Math.ceil(peakSoFar * 1.15 / 20) * 20);
+      const yStep = yMax > 160 ? 40 : 20;
+      const yOf = (q) => plotTop + plotHeight - (q / yMax) * plotHeight;
+      const xOf = (t) => plotLeft + (t / PLOT_MIN) * plotWidth;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(plotLeft, plotTop, plotWidth, plotHeight);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(plotLeft, plotTop, plotWidth, plotHeight);
+
+      ctx.lineWidth = 1;
+      for (let q = yStep; q < yMax; q += yStep) {
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.beginPath();
+        ctx.moveTo(plotLeft, yOf(q));
+        ctx.lineTo(plotLeft + plotWidth, yOf(q));
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${q}`, plotLeft - 6, yOf(q) + 3);
+      }
+      for (let t = 0; t <= PLOT_MIN; t += 60) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${t / 60}`, xOf(t), plotTop + plotHeight + 13);
+      }
+
+      if (event && event.series.length > 1) {
+        const pts = event.series.concat([[Math.min(PLOT_MIN, simMin - event.t0), qIn, qOut]]);
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        pts.forEach(([t, qi], k) => (k === 0 ? ctx.moveTo(xOf(t), yOf(qi)) : ctx.lineTo(xOf(t), yOf(qi))));
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.beginPath();
+        pts.forEach(([t, , qo], k) => (k === 0 ? ctx.moveTo(xOf(t), yOf(qo)) : ctx.lineTo(xOf(t), yOf(qo))));
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      } else if (!event) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText("Trigger a storm to record", plotLeft + plotWidth / 2, plotTop + plotHeight / 2);
+        ctx.fillText("inflow and outflow", plotLeft + plotWidth / 2, plotTop + plotHeight / 2 + 16);
+      }
+
+      // Legend
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(plotLeft + 12, plotTop + 14, 14, 3);
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText("Qin (inflow to pond)", plotLeft + 32, plotTop + 18);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(plotLeft + 12, plotTop + 32, 14, 3);
+      ctx.fillText("Qout (release downstream)", plotLeft + 32, plotTop + 36);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("DISCHARGE (cfs)", plotLeft + plotWidth / 2, plotTop - 15);
+      ctx.fillText("HOURS SINCE STORM BEGAN", plotLeft + plotWidth / 2, plotTop + plotHeight + 32);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("LEVEL-POOL ROUTING:  I − O = dS/dt   ➔   the orifice limits the release, the pond stores the difference", 500, 45);
+
+      ctx.restore();
+    }
+
+    updateHUD();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

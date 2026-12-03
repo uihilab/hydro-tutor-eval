@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Hydrograph Wave Shaper: Routing, Peak & Lag</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--surface-dim);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover { background: #e2e8f0; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The Hydrograph Wave Shaper: Routing, Peak & Lag</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Peak Discharge (Qp)</span>
+        <span class="hud-value" id="hudQp" style="color: var(--error);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Time to Peak (tp)</span>
+        <span class="hud-value" id="hudLag" style="color: var(--chart-1);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Downstream Town Safety</span>
+        <span class="hud-value" id="hudSafety" style="color: var(--on-surface-variant);">—</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Corridor Morphology & Wetland Roughness</span>
+          <span id="morphVal">Restored meander with floodplain</span>
+        </div>
+        <input type="range" id="morphSlider" min="10" max="22" value="16">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Upstream Storm Depth (inches)</span>
+          <span id="stormVal">3 in of rain</span>
+        </div>
+        <input type="range" id="stormSlider" min="1" max="6" value="3" step="0.5">
+      </div>
+
+      <div class="button-group">
+        <button id="stormBtn" class="primary">Trigger Upstream Rainstorm</button>
+        <button id="resetBtn">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ==========================================
+    // ROUTING MODEL
+    // ==========================================
+    // The river is a chain of reaches, each a channel storage that drains
+    // downstream at Q = S / K (a linear-reservoir cascade). When flow exceeds
+    // bankfull, part of the excess spills onto that reach's floodplain, which
+    // drains back to the channel slowly. That storage lowers and delays the
+    // peak and stretches out the recession. The last reaches run straight
+    // through the leveed town and have no floodplain.
+    let sinuosity = 1.6; // 1.0 = straight concrete canal, 2.2 = dense wetland meander
+    let stormRainInches = 3;
+
+    const BASEFLOW = 180;            // cfs
+    const LEVEE_CAPACITY = 2200;     // cfs the leveed town reach can carry
+    const Q_BANKFULL = 900;          // cfs a natural channel carries before spilling
+    const SPILL_MAX = 0.2;           // share of above-bankfull flow spilled per reach (full wetland)
+    const RETURN_H = 5;              // floodplain drains back to the channel over ~this many hours
+    const N_REACH = 24;
+    const TOWN_REACH_START = 18;     // reaches 18..23 are the leveed town section
+    const RUNOFF_VOL_PER_IN = 1035;  // cfs*h of runoff entering the river per inch of rain
+    const RUNOFF_SHAPE = 3, RUNOFF_SCALE_H = 0.35; // gamma-shaped upstream inflow (peak ~0.7 h)
+    const PLOT_HOURS = 18;
+
+    const SIM_HOURS_PER_SEC = 0.75;
+    const STEP_MS = 1000 / 60;
+    const DT_H = SIM_HOURS_PER_SEC / 60;
+    const SUBSTEPS = 4;
+
+    function corridorParams() {
+      const m = (sinuosity - 1) / 1.2;          // 0 canal .. 1 wetland corridor
+      const nChannel = 0.015 + m * 0.02;        // Manning's n: concrete ~0.015, natural bed ~0.035
+      // Longer meander path (x sinuosity) at a gentler slope (velocity ~ sqrt(slope))
+      // and a rougher bed (velocity ~ 1/n) all lengthen the travel time.
+      const travelH = 0.6 * Math.pow(sinuosity, 1.5) * (nChannel / 0.015);
+      return { m, travelH, K: travelH / N_REACH, spill: m * SPILL_MAX };
+    }
+    let P = corridorParams();
+
+    const hasFloodplain = (i) => i < TOWN_REACH_START && P.spill > 0;
+    const S = new Float64Array(N_REACH);   // channel storage, cfs*h
+    const FP = new Float64Array(N_REACH);  // floodplain storage, cfs*h
+    const Q = new Float64Array(N_REACH);   // channel outflow, cfs
+    function reachOverbank(i) { return FP[i]; }
+    function setSteadyBaseflow() {
+      for (let i = 0; i < N_REACH; i++) { S[i] = BASEFLOW * P.K; FP[i] = 0; Q[i] = BASEFLOW; }
+    }
+    setSteadyBaseflow();
+
+    let simTime = 0;          // hours
+    const storms = [];        // { t0, depth }
+    let event = null;         // hydrograph recorded at the town since the last trigger
+
+    function gammaPdf(t) {
+      if (t <= 0) return 0;
+      const k = RUNOFF_SHAPE, th = RUNOFF_SCALE_H;
+      return Math.pow(t, k - 1) * Math.exp(-t / th) / (2 * Math.pow(th, k)); // (k-1)! = 2 for k = 3
+    }
+    function inflowAt(t) {
+      let q = BASEFLOW;
+      for (const st of storms) q += st.depth * RUNOFF_VOL_PER_IN * gammaPdf(t - st.t0);
+      return q;
+    }
+
+    function stepRouting(dtH) {
+      const h = dtH / SUBSTEPS;
+      for (let n = 0; n < SUBSTEPS; n++) {
+        for (let i = 0; i < N_REACH; i++) Q[i] = S[i] / P.K;
+        let qIn = inflowAt(simTime);
+        for (let i = 0; i < N_REACH; i++) {
+          let exchange = 0; // + onto floodplain, - back to channel
+          if (hasFloodplain(i) && Q[i] > Q_BANKFULL) exchange = P.spill * (Q[i] - Q_BANKFULL);
+          exchange -= FP[i] / RETURN_H;
+          S[i] += (qIn - Q[i] - exchange) * h;
+          FP[i] += exchange * h;
+          qIn = Q[i];
+        }
+        simTime += h;
+      }
+      for (let i = 0; i < N_REACH; i++) Q[i] = S[i] / P.K;
+    }
+
+    const outletQ = () => Q[N_REACH - 1];
+    const isRaining = () => inflowAt(simTime) > BASEFLOW + 20;
+
+    // The peak has passed once flow at the town has clearly turned down
+    function peakPassed() {
+      if (!event) return false;
+      const tRel = simTime - event.t0;
+      return event.peakQ > BASEFLOW + 50 && outletQ() < event.peakQ * 0.97 && tRel - event.peakT > 0.3;
+    }
+
+    function recordEvent() {
+      if (!event) return;
+      const tRel = simTime - event.t0;
+      if (tRel > PLOT_HOURS) return;
+      const q = outletQ();
+      if (tRel - event.lastRecT >= 0.05) {
+        event.series.push([tRel, q]);
+        event.lastRecT = tRel;
+      }
+      if (q > event.peakQ) { event.peakQ = q; event.peakT = tRel; }
+    }
+
+    // Water tracers moving along the river (u = 0 upstream, 1 at the town)
+    const waterTracers = [];
+    for (let i = 0; i < 90; i++) {
+      waterTracers.push({ u: Math.random(), lat: (Math.random() - 0.5) * 0.8 });
+    }
+    function reachAt(u) { return Math.min(N_REACH - 1, Math.max(0, Math.floor(u * N_REACH))); }
+
+    // ==========================================
+    // HUD AND CONTROLS
+    // ==========================================
+    function morphLabel() {
+      const m = (sinuosity - 1) / 1.2;
+      if (m < 0.1) return "Straight concrete canal";
+      if (m < 0.4) return "Mildly meandering channel";
+      if (m < 0.75) return "Restored meander with floodplain";
+      return "Dense wetland corridor";
+    }
+
+    // Every number here is measured from the simulated hydrograph at the town.
+    function updateHUD() {
+      const qpEl = document.getElementById('hudQp');
+      const tpEl = document.getElementById('hudLag');
+      const safetyHUD = document.getElementById('hudSafety');
+      if (!event) {
+        qpEl.textContent = '—';
+        tpEl.textContent = '—';
+        safetyHUD.textContent = '—';
+        safetyHUD.style.color = 'var(--on-surface-variant)';
+        return;
+      }
+      const done = peakPassed();
+      // Qp shows the highest flow so far; tp and the verdict wait for the peak to pass
+      qpEl.textContent = `${Math.round(event.peakQ).toLocaleString()} cfs`;
+      tpEl.textContent = done ? `${event.peakT.toFixed(1)} hrs` : '…';
+      if (event.peakQ > LEVEE_CAPACITY) {
+        safetyHUD.textContent = "LEVEE OVERTOPPED";
+        safetyHUD.style.color = "var(--error)";
+      } else if (!done) {
+        safetyHUD.textContent = "WAVE RISING";
+        safetyHUD.style.color = "var(--on-surface-variant)";
+      } else if (event.peakQ > LEVEE_CAPACITY * 0.8) {
+        safetyHUD.textContent = "NEAR LEVEE CREST";
+        safetyHUD.style.color = "var(--chart-3)";
+      } else {
+        safetyHUD.textContent = "SAFE (BELOW LEVEE)";
+        safetyHUD.style.color = "var(--success)";
+      }
+    }
+
+    document.getElementById('morphSlider').addEventListener('input', (e) => {
+      // Keep the flow in each reach the same and re-derive its storage under the new corridor
+      const qNow = Array.from(Q);
+      sinuosity = parseFloat(e.target.value) / 10;
+      P = corridorParams();
+      for (let i = 0; i < N_REACH; i++) S[i] = qNow[i] * P.K;
+      document.getElementById('morphVal').textContent = morphLabel();
+    });
+
+    document.getElementById('stormSlider').addEventListener('input', (e) => {
+      stormRainInches = parseFloat(e.target.value);
+      document.getElementById('stormVal').textContent = `${stormRainInches} in of rain`;
+    });
+
+    document.getElementById('stormBtn').addEventListener('click', () => {
+      storms.push({ t0: simTime, depth: stormRainInches });
+      event = { t0: simTime, series: [[0, outletQ()]], lastRecT: 0, peakQ: outletQ(), peakT: 0 };
+      updateHUD();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      storms.length = 0;
+      event = null;
+      setSteadyBaseflow();
+      updateHUD();
+    });
+
+    document.getElementById('morphVal').textContent = morphLabel();
+
+    // ==========================================
+    // MAIN LOOP (fixed time step, independent of display refresh rate)
+    // ==========================================
+    let frame = 0;
+    let lastTime = null;
+    let simBacklog = 0;
+    function loop() {
+      const now = performance.now();
+      if (lastTime !== null) simBacklog += Math.min(now - lastTime, 100);
+      lastTime = now;
+      while (simBacklog >= STEP_MS) {
+        simBacklog -= STEP_MS;
+        stepSim();
+      }
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    function stepSim() {
+      frame++;
+      stepRouting(DT_H);
+      recordEvent();
+      for (const p of waterTracers) {
+        const q = Q[reachAt(p.u)];
+        // Water moves somewhat slower than the flood wave, and faster at high flow
+        p.u += DT_H / (1.5 * P.travelH) * Math.pow(q / BASEFLOW, 0.3);
+        if (p.u > 1) p.u -= 1;
+      }
+      if (frame % 10 === 0) updateHUD();
+    }
+
+    // ==========================================
+    // GEOMETRY
+    // ==========================================
+    const U_TOWN = TOWN_REACH_START / N_REACH;
+    const RIVER_Y = 240;
+    const TOWN_X0 = 470, TOWN_X1 = 620;
+    // Plan-view river centreline: meandering corridor, then straight through the town
+    function getChannelPoint(u) {
+      if (u >= U_TOWN) {
+        return { x: TOWN_X0 + (u - U_TOWN) / (1 - U_TOWN) * (TOWN_X1 - TOWN_X0), y: RIVER_Y };
+      }
+      const v = u / U_TOWN;
+      const taper = Math.min(1, (1 - v) / 0.12, v / 0.06);
+      const amp = (sinuosity - 1.0) * 85 * taper;
+      return { x: 60 + v * (TOWN_X0 - 60), y: RIVER_Y + Math.sin(v * Math.PI * 4) * amp };
+    }
+    // Plan-view width grows with flow (hydraulic geometry, w ~ Q^0.5)
+    const widthFor = (q) => 12 + 0.9 * Math.sqrt(q);
+    const LEVEE_HALF = widthFor(LEVEE_CAPACITY) / 2; // water reaches the levees exactly at capacity
+
+    function banner() {
+      if (!event) return "Choose a corridor and storm depth, then trigger the storm.";
+      if (!peakPassed()) return "Flood wave travelling downstream toward the town...";
+      const verdict = event.peakQ > LEVEE_CAPACITY ? "above" : "below";
+      return `Peak of ${Math.round(event.peakQ).toLocaleString()} cfs reached the town ${event.peakT.toFixed(1)} h after the storm began: ${verdict} levee capacity.`;
+    }
+
+    // ==========================================
+    // CANVAS RENDERING
+    // ==========================================
+    function render() {
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // ---------- LEFT PANE: RIVER CORRIDOR ----------
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 70, 630, V_HEIGHT - 70); // top strip stays clear for the status banner
+      ctx.clip();
+
+      // Land (the floodplain is not paved in either case, only the channel changes)
+      ctx.fillStyle = '#7fa35a';
+      ctx.fillRect(0, 70, 630, V_HEIGHT - 70);
+
+      const SAMPLES = 96;
+      const pts = [];
+      for (let j = 0; j <= SAMPLES; j++) pts.push(getChannelPoint(j / SAMPLES));
+      const strokeSeg = (j0, j1, width, color) => {
+        ctx.beginPath();
+        ctx.moveTo(pts[j0].x, pts[j0].y);
+        for (let j = j0 + 1; j <= j1; j++) ctx.lineTo(pts[j].x, pts[j].y);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      };
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const jTown = Math.round(U_TOWN * SAMPLES);
+
+      // Wetland vegetation along the natural corridor
+      if (P.m > 0.05) {
+        strokeSeg(0, jTown, 40 + 110 * P.m, `rgba(21, 101, 52, ${0.35 + 0.5 * P.m})`);
+      }
+
+      // Floodplain inundation: water stored overbank in each reach
+      for (let j = 0; j < jTown; j++) {
+        const over = reachOverbank(reachAt((j + 0.5) / SAMPLES));
+        if (over <= 1) continue;
+        const w = widthFor(Q_BANKFULL) + Math.min(40 + 110 * P.m, 3.2 * Math.sqrt(over));
+        strokeSeg(j, j + 1, w, 'rgba(56, 189, 248, 0.55)');
+      }
+
+      // Channel banks: concrete lining for a canal, earthen banks otherwise
+      const bankColor = P.m < 0.15 ? '#94a3b8' : '#78350f';
+      const chanWidth = (j) => {
+        const i = reachAt((j + 0.5) / SAMPLES);
+        const q = hasFloodplain(i) && P.m >= 0.15 ? Math.min(Q[i], Q_BANKFULL) : Math.min(Q[i], LEVEE_CAPACITY);
+        return widthFor(q);
+      };
+      for (let j = 0; j < SAMPLES; j++) strokeSeg(j, j + 1, chanWidth(j) + 8, bankColor);
+      for (let j = 0; j < SAMPLES; j++) strokeSeg(j, j + 1, chanWidth(j), '#0284c7');
+
+      // Water tracers
+      ctx.fillStyle = '#ffffff';
+      for (const p of waterTracers) {
+        const pt = getChannelPoint(p.u);
+        const w = chanWidth(Math.min(SAMPLES - 1, Math.floor(p.u * SAMPLES)));
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y + p.lat * (w - 6), 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Town section: levees run ALONG both banks, the river passes between them
+      const qTown = outletQ();
+      const isOvertopped = qTown > LEVEE_CAPACITY;
+      if (isOvertopped) {
+        const a = Math.min(0.6, 0.15 + (qTown - LEVEE_CAPACITY) / 1500);
+        ctx.fillStyle = `rgba(56, 189, 248, ${a})`;
+        ctx.fillRect(TOWN_X0, RIVER_Y - LEVEE_HALF - 110, TOWN_X1 - TOWN_X0 + 20, 110);
+        ctx.fillRect(TOWN_X0, RIVER_Y + LEVEE_HALF, TOWN_X1 - TOWN_X0 + 20, 110);
+      }
+      ctx.fillStyle = isOvertopped ? '#ef4444' : '#64748b';
+      ctx.fillRect(TOWN_X0, RIVER_Y - LEVEE_HALF - 8, TOWN_X1 - TOWN_X0 + 20, 8);
+      ctx.fillRect(TOWN_X0, RIVER_Y + LEVEE_HALF, TOWN_X1 - TOWN_X0 + 20, 8);
+
+      ctx.fillStyle = '#1e293b';
+      const houses = [[485, 22, 24], [520, 26, 30], [560, 20, 22], [592, 24, 28]];
+      for (const [hx, hw, hh] of houses) {
+        ctx.fillRect(hx, RIVER_Y - LEVEE_HALF - 30 - hh, hw, hh);
+        ctx.fillRect(hx + 4, RIVER_Y + LEVEE_HALF + 30, hw, hh);
+      }
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("LEVEED TOWN", (TOWN_X0 + TOWN_X1) / 2, RIVER_Y - LEVEE_HALF - 80);
+
+      // Storm over the upstream catchment
+      ctx.fillStyle = isRaining() ? '#475569' : '#cbd5e1';
+      ctx.beginPath();
+      ctx.arc(70, 110, 24, 0, Math.PI * 2);
+      ctx.arc(95, 100, 30, 0, Math.PI * 2);
+      ctx.arc(120, 110, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText("STORM SOURCE", 95, 152);
+      ctx.restore();
+
+      // Divider
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(630, 0);
+      ctx.lineTo(630, V_HEIGHT);
+      ctx.stroke();
+
+      // ---------- RIGHT PANE: HYDROGRAPH AT THE TOWN ----------
+      const plotLeft = 700;
+      const plotTop = 110;
+      const plotWidth = 240;
+      const plotHeight = 440;
+      const peakSoFar = event ? event.peakQ : 0;
+      const yMax = Math.max(3000, Math.ceil(peakSoFar * 1.15 / 500) * 500);
+      const yStep = yMax > 4000 ? 1000 : 500;
+      const yOf = (q) => plotTop + plotHeight - (q / yMax) * plotHeight;
+      const xOf = (t) => plotLeft + (t / PLOT_HOURS) * plotWidth;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(plotLeft, plotTop, plotWidth, plotHeight);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(plotLeft, plotTop, plotWidth, plotHeight);
+
+      ctx.lineWidth = 1;
+      for (let q = yStep; q < yMax; q += yStep) {
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.beginPath();
+        ctx.moveTo(plotLeft, yOf(q));
+        ctx.lineTo(plotLeft + plotWidth, yOf(q));
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${q}`, plotLeft - 6, yOf(q) + 3);
+      }
+      for (let t = 0; t <= PLOT_HOURS; t += 3) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${t}`, xOf(t), plotTop + plotHeight + 13);
+      }
+
+      // Levee capacity
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(plotLeft, yOf(LEVEE_CAPACITY));
+      ctx.lineTo(plotLeft + plotWidth, yOf(LEVEE_CAPACITY));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ef4444';
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText("LEVEE CAPACITY (2,200 cfs)", plotLeft + 6, yOf(LEVEE_CAPACITY) - 5);
+
+      if (event && event.series.length > 1) {
+        const pts2 = event.series.concat([[Math.min(PLOT_HOURS, simTime - event.t0), outletQ()]]);
+        ctx.beginPath();
+        pts2.forEach(([t, q], k) => (k === 0 ? ctx.moveTo(xOf(t), yOf(q)) : ctx.lineTo(xOf(t), yOf(q))));
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.lineTo(xOf(pts2[pts2.length - 1][0]), plotTop + plotHeight);
+        ctx.lineTo(xOf(0), plotTop + plotHeight);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(2, 132, 199, 0.15)';
+        ctx.fill();
+
+        // Peak marker, once the peak has actually passed
+        if (peakPassed()) {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(xOf(event.peakT), yOf(event.peakQ), 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = 'bold 9.5px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText("Qp", xOf(event.peakT) + 7, yOf(event.peakQ) - 4);
+        }
+      } else if (!event) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText("Trigger a storm to record", plotLeft + plotWidth / 2, plotTop + plotHeight / 2);
+        ctx.fillText("the hydrograph at the town", plotLeft + plotWidth / 2, plotTop + plotHeight / 2 + 16);
+      }
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("DISCHARGE AT TOWN (cfs)", plotLeft + plotWidth / 2, plotTop - 15);
+      ctx.fillText("HOURS SINCE STORM BEGAN", plotLeft + plotWidth / 2, plotTop + plotHeight + 32);
+
+      // Status banner: only states what the simulation actually produced
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0f172a';
+      ctx.fillText(banner(), 500, 40);
+
+      ctx.restore();
+    }
+
+    updateHUD();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

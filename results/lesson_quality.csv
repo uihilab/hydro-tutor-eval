@@ -1,0 +1,7 @@
+metric,n,mean,ci_low,ci_high
+taught,20,0.95,,
+similarity,19,0.7102,0.6605,0.7531
+similarity_floor,19,0.3821,0.3369,0.4287
+grounded,19,0.594,0.5468,0.6356
+support_prob,19,0.5867,0.5496,0.6202
+lesson_words,19,1150.5263,1067.7355,1235.7961

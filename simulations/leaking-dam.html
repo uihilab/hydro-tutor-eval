@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Leaking Dam: Torricelli Velocity & Hydrostatic Head</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f0f9ff;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--surface-dim);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover { background: #e2e8f0; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The Leaking Dam: Torricelli Velocity & Hydrostatic Head</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Reservoir Storage Depth (H)</span>
+        <span class="hud-value" id="hudHead" style="color: var(--chart-1);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Max Jet Velocity (v)</span>
+        <span class="hud-value" id="hudVelocity" style="color: var(--error);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Base Pressure (P = ρgh)</span>
+        <span class="hud-value" id="hudPressure" style="color: var(--chart-3);">—</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Upstream River Inflow</span>
+          <span id="inflowVal">Steady Inflow (Balanced)</span>
+        </div>
+        <input type="range" id="inflowSlider" min="0" max="100" value="50">
+      </div>
+
+      <div class="button-group">
+        <button id="addPresetHolesBtn" class="primary">Standard 3-Hole Test</button>
+        <button id="plugAllBtn">Plug All Leaks</button>
+        <button id="refillBtn">Refill Dam</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Geometry Constants
+    const DAM_X = 330;
+    const DAM_WIDTH = 38;
+    const DAM_TOP_Y = 100;
+    const BASE_Y = 540;
+
+    let waterSurfaceY = 140; // Free water table inside dam
+    let inflowRate = 0.45;
+
+    // One gravity for everything (drawing scale, sped up for viewing): a jet leaves at
+    // v = sqrt(2 g d) and falls under the same g, so it lands at R = 2 sqrt(d * y)
+    const G_PX = 800;               // px/s^2
+    const LEAK_COEF = 0.79;         // level drop per hole, px/s per sqrt(px of depth)
+    const INFLOW_PX_PER_S = 60;     // inflowRate is per frame at 60 fps
+    let spillRate = 0;              // overflow over the crest when the reservoir is full
+    const jetV = (depthPx) => Math.sqrt(2 * G_PX * depthPx);
+
+    // Active puncture leaks on the dam face
+    const holes = [
+      { y: 220, label: "Top Hole (Low Head)" },
+      { y: 340, label: "Mid Hole" },
+      { y: 460, label: "Bottom Hole (Max Velocity)" }
+    ];
+
+    const jetParticles = [];
+
+    function updateHUD() {
+      const headFeet = Math.max(0, (BASE_Y - waterSurfaceY) * 0.105).toFixed(1);
+      document.getElementById('hudHead').textContent = `${headFeet} ft`;
+
+      // Find lowest hole underwater
+      let maxVelocity = 0;
+      for (let h of holes) {
+        if (h.y > waterSurfaceY) {
+          const depthPx = h.y - waterSurfaceY;
+          const v = Math.sqrt(2 * 9.81 * (depthPx * 0.032)) * 3.28; // ft/s
+          if (v > maxVelocity) maxVelocity = v;
+        }
+      }
+      document.getElementById('hudVelocity').textContent = `${maxVelocity.toFixed(1)} ft/s`;
+
+      const pressureKPa = (headFeet * 2.989).toFixed(1);
+      document.getElementById('hudPressure').textContent = `${pressureKPa} kPa`;
+    }
+
+    // Click dam wall to add or remove holes
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * V_WIDTH;
+      const y = ((e.clientY - rect.top) / rect.height) * V_HEIGHT;
+
+      // Click near the dam vertical face
+      if (Math.abs(x - (DAM_X + DAM_WIDTH)) < 26 && y > DAM_TOP_Y && y < BASE_Y - 10) {
+        // Check if clicking existing hole to plug it
+        const existingIdx = holes.findIndex(h => Math.abs(h.y - y) < 16);
+        if (existingIdx !== -1) {
+          holes.splice(existingIdx, 1);
+        } else {
+          holes.push({ y: y, label: "Custom Drill Hole" });
+        }
+        updateHUD();
+      }
+    });
+
+    // Controls
+    document.getElementById('inflowSlider').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value);
+      inflowRate = (val / 50) * 0.45;
+      const labels = ["No Inflow (Drain)", "Low Inflow", "Steady Inflow (Balanced)", "High Inflow", "Torrential Flood"];
+      document.getElementById('inflowVal').textContent = labels[Math.min(4, Math.floor(val / 22))];
+    });
+
+    document.getElementById('addPresetHolesBtn').addEventListener('click', () => {
+      holes.length = 0;
+      holes.push(
+        { y: 220, label: "Top Hole (Low Head)" },
+        { y: 340, label: "Mid Hole" },
+        { y: 460, label: "Bottom Hole (Max Velocity)" }
+      );
+      updateHUD();
+    });
+
+    document.getElementById('plugAllBtn').addEventListener('click', () => {
+      holes.length = 0;
+      updateHUD();
+    });
+
+    document.getElementById('refillBtn').addEventListener('click', () => {
+      waterSurfaceY = 140;
+      updateHUD();
+    });
+
+    let frame = 0;
+    let lastTime = null;
+    let emitClock = 0;
+    function loop() {
+      frame++;
+      const now = performance.now();
+      const dt = lastTime === null ? 0 : Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // 1. Water balance: river in, Torricelli leaks out (flow ~ sqrt(depth)), spill when full
+      let leakOut = 0;
+      for (let h of holes) {
+        if (h.y > waterSurfaceY) leakOut += LEAK_COEF * Math.sqrt(h.y - waterSurfaceY);
+      }
+      const inflow = inflowRate * INFLOW_PX_PER_S;
+      waterSurfaceY += (leakOut - inflow) * dt;
+      spillRate = 0;
+      if (waterSurfaceY < DAM_TOP_Y) {                  // full: the excess pours over the crest
+        spillRate = inflow - leakOut;
+        waterSurfaceY = DAM_TOP_Y;
+      }
+      waterSurfaceY = Math.min(BASE_Y - 5, waterSurfaceY);
+
+      // Emit jet particles from each submerged hole
+      emitClock += dt;
+      const emit = emitClock >= 1 / 30;
+      if (emit) emitClock = 0;
+      for (let h of holes) {
+        if (emit && h.y > waterSurfaceY) {
+          jetParticles.push({
+            x: DAM_X + DAM_WIDTH, y: h.y,
+            vx: jetV(h.y - waterSurfaceY), vy: 0,
+            radius: 3 + Math.random() * 1.5, alpha: 0.95
+          });
+        }
+      }
+
+      // 2. Trajectories: x = v t, y = g t^2 / 2
+      for (let i = jetParticles.length - 1; i >= 0; i--) {
+        const p = jetParticles[i];
+        p.x += p.vx * dt;
+        p.vy += G_PX * dt;
+        p.y += p.vy * dt;
+        if (p.y >= BASE_Y - 3 || p.x > V_WIDTH + 20) jetParticles.splice(i, 1);
+      }
+
+      if (frame % 10 === 0) {
+        updateHUD();
+      }
+
+      // ==========================================
+      // CANVAS RENDERING
+      // ==========================================
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // Sky
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, BASE_Y);
+      skyGrad.addColorStop(0, '#e0f2fe');
+      skyGrad.addColorStop(1, '#f8fafc');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // 1. Reservoir Water Body (Left of Dam)
+      const resGrad = ctx.createLinearGradient(0, waterSurfaceY, 0, BASE_Y);
+      resGrad.addColorStop(0, '#38bdf8'); // Clear shallow blue
+      resGrad.addColorStop(1, '#0284c7'); // Deep pressurized blue
+      ctx.fillStyle = resGrad;
+      ctx.fillRect(0, waterSurfaceY, DAM_X, BASE_Y - waterSurfaceY);
+
+      // Free water surface wave
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, waterSurfaceY);
+      ctx.lineTo(DAM_X, waterSurfaceY);
+      ctx.stroke();
+
+      // Hydrostatic Pressure Gradient Triangle (P = ρgh)
+      ctx.save();
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.18)';
+      ctx.beginPath();
+      ctx.moveTo(DAM_X - 4, waterSurfaceY);
+      ctx.lineTo(DAM_X - 4 - (BASE_Y - waterSurfaceY) * 0.35, BASE_Y);
+      ctx.lineTo(DAM_X - 4, BASE_Y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Pressure distribution arrows
+      for (let y = waterSurfaceY + 40; y <= BASE_Y - 20; y += 45) {
+        const arrowLen = (y - waterSurfaceY) * 0.35;
+        ctx.strokeStyle = '#0369a1';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(DAM_X - 4 - arrowLen, y);
+        ctx.lineTo(DAM_X - 6, y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#0369a1';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText("Hydrostatic Pressure Gradient ➔", DAM_X - 190, BASE_Y - 20);
+      ctx.restore();
+
+      // 2. Concrete Gravity Dam Structure
+      const damGrad = ctx.createLinearGradient(DAM_X, 0, DAM_X + DAM_WIDTH, 0);
+      damGrad.addColorStop(0, '#64748b');
+      damGrad.addColorStop(1, '#334155');
+      ctx.fillStyle = damGrad;
+      ctx.fillRect(DAM_X, DAM_TOP_Y, DAM_WIDTH, BASE_Y - DAM_TOP_Y);
+
+      // Dam crest parapet
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(DAM_X - 4, DAM_TOP_Y - 8, DAM_WIDTH + 8, 8);
+
+      // Overflow: when full, the excess pours over the crest and down the downstream face
+      if (spillRate > 0.5) {
+        const t = Math.min(12, 2 + spillRate * 0.25);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.9)';
+        ctx.fillRect(DAM_X - 4, DAM_TOP_Y - 8 - t * 0.5, DAM_WIDTH + 8, t * 0.5 + 1);
+        ctx.fillRect(DAM_X + DAM_WIDTH, DAM_TOP_Y - 8, t, BASE_Y - DAM_TOP_Y + 8);
+      }
+
+      // 3. Earthen Bedrock Floor & Foundation
+      const rockGrad = ctx.createLinearGradient(0, BASE_Y, 0, V_HEIGHT);
+      rockGrad.addColorStop(0, '#57534e');
+      rockGrad.addColorStop(0.3, '#3f3f46');
+      rockGrad.addColorStop(1.0, '#18181b');
+      ctx.fillStyle = rockGrad;
+      ctx.fillRect(0, BASE_Y, V_WIDTH, V_HEIGHT - BASE_Y);
+
+      ctx.strokeStyle = '#22c55e'; // Grass carpet on downstream valley floor
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(DAM_X + DAM_WIDTH, BASE_Y);
+      ctx.lineTo(V_WIDTH, BASE_Y);
+      ctx.stroke();
+
+      // 4. Theoretical Parabolic Trajectory Guidelines
+      for (let h of holes) {
+        if (h.y > waterSurfaceY) {
+          const v = jetV(h.y - waterSurfaceY);
+
+          ctx.save();
+          ctx.setLineDash([3, 4]);
+          ctx.strokeStyle = 'rgba(2, 132, 199, 0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(DAM_X + DAM_WIDTH, h.y);
+
+          // Exact parabola; lands at R = 2 sqrt(depth * height above ground)
+          const tLand = Math.sqrt(2 * (BASE_Y - h.y) / G_PX);
+          let simX = DAM_X + DAM_WIDTH;
+          for (let k = 1; k <= 40; k++) {
+            const t = tLand * k / 40;
+            simX = DAM_X + DAM_WIDTH + v * t;
+            ctx.lineTo(simX, h.y + 0.5 * G_PX * t * t);
+          }
+          ctx.stroke();
+
+          // Impact distance marker on ground
+          ctx.fillStyle = '#0284c7';
+          ctx.beginPath();
+          ctx.arc(simX, BASE_Y, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // 5. Active Water Jet Particles
+      ctx.fillStyle = '#0284c7';
+      for (let p of jetParticles) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 6. Draw Holes & Plugs on Dam Face
+      for (let h of holes) {
+        const isUnderwater = h.y > waterSurfaceY;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(DAM_X + DAM_WIDTH, h.y, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = isUnderwater ? '#0284c7' : '#0f172a';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Label beside hole
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(h.label, DAM_X + DAM_WIDTH + 14, h.y + 4);
+        ctx.restore();
+      }
+
+      // 7. Click Instruction Hint
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText("Click dam wall to drill / cork leak holes", DAM_X + DAM_WIDTH + 14, DAM_TOP_Y + 18);
+
+      // Torricelli Equation Banner
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("TORRICELLI'S LAW:  v = √(2 g h)   ➔   Jet Velocity Scales with Vertical Depth (h)", 520, 60);
+
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    updateHUD();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+metric,value
+items,200.0
+intent_changed,0.0
+depth_changed,0.02
+intent_accuracy_original,0.995
+intent_accuracy_typo,0.995

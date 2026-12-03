@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Raindrop Run: Watershed Simulator</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-2: #16a34a;
+      --chart-3: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #e0f7fa;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .tool-group {
+      display: flex;
+      gap: 8px;
+      background: var(--surface-dim);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--outline);
+    }
+
+    .tool-btn {
+      background: transparent;
+      border: none;
+      color: var(--on-surface-variant);
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tool-btn.active {
+      background: #fff;
+      color: var(--on-surface);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button.action {
+      background: var(--surface-dim);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button.action:hover { background: #e2e8f0; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">Raindrop Run: Watershed Simulator</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Basins</span>
+        <span class="hud-value" id="hudA" style="color: var(--chart-1);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Most Rain</span>
+        <span class="hud-value" id="hudB" style="color: var(--chart-2);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Raindrops Counted</span>
+        <span class="hud-value" id="hudC" style="color: var(--chart-3);">—</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="tool-group">
+        <button id="toolRain" class="tool-btn active">🌧️ Rain Tool</button>
+        <button id="toolSculpt" class="tool-btn">⛰️ Sculpt Divide</button>
+      </div>
+
+      <div class="button-group">
+        <button id="stormBtn" class="action primary">Rainstorm</button>
+        <button id="resetBtn" class="action">Reset Terrain</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { Engine, World, Bodies, Composite, Body } = Matter;
+
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    const engine = Engine.create();
+    const world = engine.world;
+    engine.gravity.y = 1.0;
+
+    let activeTool = 'Rain';
+    const NODES = 41, DX = 25;          // terrain heights (screen y; larger = lower ground)
+    const H = new Float32Array(NODES);
+    let terrainComp = null;
+    let drops = [];
+    let counts = [];                    // raindrops that drained to each basin
+    let poolVol = [];                   // water stored in each basin (cross-section area, px^2)
+    const DROP_VOL = 150;               // water each settled drop adds to its pool
+
+    function getInitialHeights() {
+      const h = new Float32Array(NODES);
+      for (let i = 0; i < NODES; i++) {
+        const x = i * DX;
+        let val = 420;
+        val -= 180 * Math.exp(-Math.pow((x - 330) / 100, 2));
+        val -= 190 * Math.exp(-Math.pow((x - 670) / 100, 2));
+        val += 85 * Math.exp(-Math.pow((x - 160) / 80, 2));
+        val += 90 * Math.exp(-Math.pow((x - 500) / 80, 2));
+        val += 85 * Math.exp(-Math.pow((x - 840) / 80, 2));
+        // rounded hills at both edges bound the outer basins
+        val -= 150 * Math.exp(-Math.pow(x / 55, 2));
+        val -= 150 * Math.exp(-Math.pow((1000 - x) / 55, 2));
+        h[i] = Math.max(120, Math.min(520, val));
+      }
+      return h;
+    }
+
+    const surfY = (x) => {
+      const i = Math.max(0, Math.min(NODES - 2, Math.floor(x / DX)));
+      const t = Math.max(0, Math.min(1, (x - i * DX) / DX));
+      return H[i] * (1 - t) + H[i + 1] * t;
+    };
+
+    // ==========================================
+    // WATERSHEDS FROM THE TERRAIN
+    // ==========================================
+    // Every valley deeper than a few pixels is a basin (its outlet is the low point). Divides are
+    // the highest ground between neighbouring basins. Water landing anywhere follows the slope
+    // downhill; a tiny dimple just fills and overflows over its lower rim.
+    const MIN_DEPTH = 8;                // px: shallower dips are not separate basins
+    let shed = { sinks: [], major: [], divides: [] };
+    function crestLeft(i) { let a = i; while (a > 0 && H[a - 1] <= H[a]) a--; return a; }
+    function crestRight(i) { let b = i; while (b < NODES - 1 && H[b + 1] <= H[b]) b++; return b; }
+    function analyseTerrain() {
+      const prev = shed.major.map((i, k) => ({ x: i * DX, vol: poolVol[k] || 0, n: counts[k] || 0 }));
+      const sinks = [];
+      for (let i = 1; i < NODES - 1; i++) {
+        if (H[i] >= H[i - 1] && H[i] > H[i + 1]) sinks.push(i);
+      }
+      // A sink's depth is measured to its lower rim (the side water would overflow)
+      const major = sinks.filter((i) => H[i] - Math.max(H[crestLeft(i)], H[crestRight(i)]) >= MIN_DEPTH);
+      if (!major.length && sinks.length) major.push(sinks.reduce((a, b) => (H[b] > H[a] ? b : a)));
+      const divides = [];
+      for (let k = 0; k + 1 < major.length; k++) {
+        let best = major[k];
+        for (let i = major[k]; i <= major[k + 1]; i++) if (H[i] < H[best]) best = i;
+        divides.push(best);
+      }
+      shed = { sinks, major, divides };
+      // Carry stored water and tallies over to whichever new basin now holds each old outlet
+      poolVol = major.map(() => 0);
+      counts = major.map(() => 0);
+      for (const o of prev) {
+        const k = basinAt(o.x);
+        poolVol[k] += o.vol;
+        counts[k] += o.n;
+      }
+      for (const d of drops) if (d.basin !== null) d.basin = basinAt(d.position.x);
+    }
+    // Which basin a node drains to
+    function basinOfNode(i0) {
+      let i = i0, guard = 0;
+      while (guard++ < 200) {
+        while (true) {                                     // roll downhill
+          const l = i > 0 ? H[i - 1] : -Infinity, r = i < NODES - 1 ? H[i + 1] : -Infinity;
+          if (l > H[i] && l >= r) i--;
+          else if (r > H[i]) i++;
+          else break;
+        }
+        const m = shed.major.indexOf(i);
+        if (m >= 0) return m;
+        // a tiny dimple (or flat spot): overflow across its lower rim and keep going
+        const a = crestLeft(i), c = crestRight(i);
+        if (a === 0 && c === NODES - 1) break;
+        if (c === NODES - 1 || (a > 0 && H[a] >= H[c])) i = Math.max(0, a - 1);
+        else i = Math.min(NODES - 1, c + 1);
+      }
+      // fall back to the nearest basin outlet
+      let best = 0;
+      shed.major.forEach((m, k) => { if (Math.abs(m - i0) < Math.abs(shed.major[best] - i0)) best = k; });
+      return best;
+    }
+    function basinAt(x) {
+      const i = Math.round(x / DX);
+      const k = shed.divides.findIndex((d) => i === d);
+      if (k >= 0) return x < shed.divides[k] * DX ? k : k + 1;   // exactly on a crest: by side
+      return basinOfNode(Math.max(0, Math.min(NODES - 1, i)));
+    }
+
+    // ==========================================
+    // POOLS: stored water levels out; a full basin spills over its lower rim into the neighbour
+    // ==========================================
+    function spanAt(sinkIdx, y) {
+      // contiguous stretch around the sink where the ground is below level y
+      let a = sinkIdx * DX, b = sinkIdx * DX;
+      while (a > 0 && surfY(a - 1) > y) a--;
+      while (b < V_WIDTH && surfY(b + 1) > y) b++;
+      return [a, b];
+    }
+    function areaBelow(sinkIdx, y) {
+      const [a, b] = spanAt(sinkIdx, y);
+      let s = 0;
+      for (let x = a; x <= b; x += 1) s += Math.max(0, surfY(x) - y);
+      return s;
+    }
+    function rimY(k) {
+      // lowest escape point of basin k: the divide to either side, or the field edge
+      const left = k > 0 ? H[shed.divides[k - 1]] : H[0];
+      const right = k < shed.major.length - 1 ? H[shed.divides[k]] : H[NODES - 1];
+      return { y: Math.max(left, right), side: left > right ? -1 : 1, left, right };
+    }
+    let poolLevels = [];
+    function settlePools() {
+      const n = shed.major.length;
+      for (let pass = 0; pass < 3; pass++) {
+        for (let k = 0; k < n; k++) {
+          const rim = rimY(k);
+          const cap = areaBelow(shed.major[k], rim.y);
+          if (poolVol[k] > cap) {
+            const extra = poolVol[k] - cap;
+            const to = k + rim.side;
+            if (to >= 0 && to < n) { poolVol[to] += extra; poolVol[k] = cap; }
+            else poolVol[k] = cap;                         // spills off the edge of the map
+          }
+        }
+      }
+      poolLevels = [];
+      for (let k = 0; k < n; k++) {
+        if (!(poolVol[k] > 0)) { poolLevels[k] = null; continue; }
+        const sink = shed.major[k];
+        let lo = rimY(k).y, hi = H[sink];                 // y: lo is higher water, hi the bed
+        for (let it = 0; it < 30; it++) {
+          const mid = (lo + hi) / 2;
+          if (areaBelow(sink, mid) > poolVol[k]) lo = mid; else hi = mid;
+        }
+        poolLevels[k] = (lo + hi) / 2;
+      }
+    }
+
+    function rebuildTerrainPhysics() {
+      Composite.clear(terrainComp, false);
+      const thick = 28;
+      for (let i = 0; i < NODES - 1; i++) {
+        const x1 = i * DX, y1 = H[i], x2 = (i + 1) * DX, y2 = H[i + 1];
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy) + 4;
+        const nx = -dy / Math.hypot(dx, dy), ny = dx / Math.hypot(dx, dy);
+        Composite.add(terrainComp, Bodies.rectangle(
+          (x1 + x2) / 2 + nx * (thick / 2), (y1 + y2) / 2 + ny * (thick / 2), len, thick,
+          { isStatic: true, friction: 0.005, restitution: 0.15, angle: Math.atan2(dy, dx), label: 'terrain' }));
+      }
+      // Ground moved under a drop: lift it onto the new surface instead of flinging it
+      for (const d of drops) {
+        const top = surfY(d.position.x) - d.circleRadius - 1;
+        if (d.position.y > top) {
+          Body.setPosition(d, { x: d.position.x, y: top });
+          Body.setVelocity(d, { x: 0, y: 0 });
+        }
+      }
+      analyseTerrain();
+    }
+
+    function initSimulation() {
+      terrainComp = Composite.create({ label: 'terrainGroup' });
+      World.add(world, terrainComp);
+      const initH = getInitialHeights();
+      for (let i = 0; i < NODES; i++) H[i] = initH[i];
+      rebuildTerrainPhysics();
+      World.add(world, [
+        Bodies.rectangle(-10, 312, 20, 625, { isStatic: true }),
+        Bodies.rectangle(1010, 312, 20, 625, { isStatic: true })
+      ]);
+    }
+    initSimulation();
+
+    function spawnDrop(x, y) {
+      const rad = 5 + Math.random() * 2;
+      const drop = Bodies.circle(x, y, rad, { restitution: 0.1, friction: 0.005, frictionAir: 0.01, density: 0.002, label: 'drop' });
+      Body.setVelocity(drop, { x: (Math.random() - 0.5) * 1.5, y: Math.random() * 2 });
+      drop.basin = null;
+      drop.still = 0;
+      drop.circleRadius = rad;
+      World.add(world, drop);
+      drops.push(drop);
+    }
+
+    function triggerStorm() {
+      for (let i = 0; i < 40; i++) setTimeout(() => spawnDrop(60 + Math.random() * 880, 20 + Math.random() * 35), i * 20);
+    }
+
+    function resetSimulation() {
+      const initH = getInitialHeights();
+      for (let i = 0; i < NODES; i++) H[i] = initH[i];
+      for (const d of drops) World.remove(world, d);
+      drops = [];
+      shed = { sinks: [], major: [], divides: [] };
+      counts = [];
+      poolVol = [];
+      rebuildTerrainPhysics();
+      updateHUD();
+    }
+
+    function updateHUD() {
+      const total = counts.reduce((a, b) => a + b, 0);
+      document.getElementById('hudA').textContent = `${shed.major.length}`;
+      const most = document.getElementById('hudB');
+      if (total > 0) {
+        const k = counts.indexOf(Math.max(...counts));
+        most.textContent = `${nameOf(k)} · ${Math.round(counts[k] / total * 100)}%`;
+        most.style.color = colorOf(k);
+      } else {
+        most.textContent = '—';
+      }
+      document.getElementById('hudC').textContent = `${total}`;
+    }
+
+    // Pointer
+    let isPointerDown = false, pointerX = -1, pointerY = -1;
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: (clientX - rect.left) / (rect.width / V_WIDTH), y: (clientY - rect.top) / (rect.height / V_HEIGHT) };
+    }
+    canvas.addEventListener('mousedown', (e) => { isPointerDown = true; const p = getCanvasCoords(e); pointerX = p.x; pointerY = p.y; });
+    canvas.addEventListener('mousemove', (e) => { const p = getCanvasCoords(e); pointerX = p.x; pointerY = p.y; });
+    window.addEventListener('mouseup', () => isPointerDown = false);
+    canvas.addEventListener('touchstart', (e) => { isPointerDown = true; const p = getCanvasCoords(e); pointerX = p.x; pointerY = p.y; e.preventDefault(); }, { passive: false });
+    window.addEventListener('touchmove', (e) => { if (!isPointerDown) return; const p = getCanvasCoords(e); pointerX = p.x; pointerY = p.y; }, { passive: false });
+    window.addEventListener('touchend', () => isPointerDown = false);
+
+    const btnRain = document.getElementById('toolRain');
+    const btnSculpt = document.getElementById('toolSculpt');
+    btnRain.addEventListener('click', () => { activeTool = 'Rain'; btnRain.classList.add('active'); btnSculpt.classList.remove('active'); });
+    btnSculpt.addEventListener('click', () => { activeTool = 'Sculpt'; btnSculpt.classList.add('active'); btnRain.classList.remove('active'); });
+    document.getElementById('stormBtn').addEventListener('click', triggerStorm);
+    document.getElementById('resetBtn').addEventListener('click', resetSimulation);
+
+    // ==========================================
+    // MAIN LOOP (fixed physics step, independent of display refresh rate)
+    // ==========================================
+    const STEP_MS = 1000 / 60;
+    let lastTime = null, backlog = 0, rainClock = 0, frame = 0;
+    function loop() {
+      const now = performance.now();
+      const dtMs = lastTime === null ? 0 : Math.min(100, now - lastTime);
+      lastTime = now;
+      backlog += dtMs;
+      while (backlog >= STEP_MS) { backlog -= STEP_MS; step(); }
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    function step() {
+      frame++;
+      Engine.update(engine, STEP_MS);
+      const inField = pointerX >= 0 && pointerX <= V_WIDTH && pointerY >= 0 && pointerY <= V_HEIGHT;
+
+      if (isPointerDown && inField) {
+        if (activeTool === 'Rain') {
+          rainClock += STEP_MS;
+          if (rainClock >= 50) { rainClock = 0; spawnDrop(pointerX + (Math.random() - 0.5) * 16, pointerY + (Math.random() - 0.5) * 8); }
+        } else if (activeTool === 'Sculpt') {
+          const radius = 95;
+          let modified = false;
+          for (let i = 1; i < NODES - 1; i++) {
+            const dist = Math.abs(i * DX - pointerX);
+            if (dist < radius) {
+              const w = Math.pow(1 - dist / radius, 2);
+              const targetY = Math.max(120, Math.min(520, pointerY));
+              H[i] = H[i] * (1 - w * 0.18) + targetY * (w * 0.18);
+              modified = true;
+            }
+          }
+          if (modified) rebuildTerrainPhysics();
+        }
+      }
+
+      // Drops: once on the ground (or on a pool) they are coloured by the basin they are draining
+      // to right now, which follows them if they roll over a crest. A drop is counted only when
+      // its water actually joins a pool, so the tally is where the rain really ended up.
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const d = drops[i], pos = d.position;
+        if (pos.y > 640 || pos.x < -30 || pos.x > 1030) { World.remove(world, d); drops.splice(i, 1); continue; }
+        const k = basinAt(pos.x);
+        const lvl = poolLevels[k];
+        const onGround = pos.y >= surfY(pos.x) - d.circleRadius - 4;
+        const inPool = lvl != null && pos.y >= lvl - d.circleRadius;
+        if (onGround || inPool) d.basin = k;
+        if (d.basin !== null) {
+          const speed = Math.hypot(d.velocity.x, d.velocity.y);
+          d.still = speed < 0.35 ? d.still + 1 : 0;
+          if (d.still > 20 || inPool) {
+            poolVol[k] += DROP_VOL;
+            counts[k] = (counts[k] || 0) + 1;
+            World.remove(world, d);
+            drops.splice(i, 1);
+          }
+        }
+      }
+      if (drops.length > 250) World.remove(world, drops.shift());
+
+      settlePools();
+      if (frame % 10 === 0) updateHUD();
+    }
+
+    // ==========================================
+    // RENDERING
+    // ==========================================
+    const COLORS = ['#0284c7', '#16a34a', '#f59e0b', '#9333ea', '#dc2626', '#0d9488', '#db2777', '#65a30d'];
+    function colorOf(k) { return COLORS[k % COLORS.length]; }
+    function nameOf(k) { return `Basin ${String.fromCharCode(65 + (k % 26))}`; }
+
+    function render() {
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, 420);
+      skyGrad.addColorStop(0, '#e0f7fa');
+      skyGrad.addColorStop(1, '#fffde7');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      ctx.fillStyle = 'rgba(178, 223, 219, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(0, 450); ctx.lineTo(180, 280); ctx.lineTo(380, 410); ctx.lineTo(620, 250);
+      ctx.lineTo(840, 390); ctx.lineTo(1000, 310); ctx.lineTo(1000, 625); ctx.lineTo(0, 625);
+      ctx.closePath();
+      ctx.fill();
+
+      // Terrain
+      const terrainGrad = ctx.createLinearGradient(0, 150, 0, 625);
+      terrainGrad.addColorStop(0, '#81c784');
+      terrainGrad.addColorStop(0.12, '#4caf50');
+      terrainGrad.addColorStop(0.38, '#795548');
+      terrainGrad.addColorStop(1.0, '#3e2723');
+      ctx.beginPath();
+      ctx.moveTo(0, 625);
+      for (let i = 0; i < NODES; i++) ctx.lineTo(i * DX, H[i]);
+      ctx.lineTo(1000, 625);
+      ctx.closePath();
+      ctx.fillStyle = terrainGrad;
+      ctx.fill();
+
+      // Pools: flat water surfaces sitting in each basin
+      shed.major.forEach((sink, k) => {
+        const lvl = poolLevels[k];
+        if (lvl === null) return;
+        const [a, b] = spanAt(sink, lvl);
+        ctx.beginPath();
+        ctx.moveTo(a, lvl);
+        for (let x = a; x <= b; x += 2) ctx.lineTo(x, Math.max(lvl, surfY(x)));
+        ctx.lineTo(b, lvl);
+        ctx.closePath();
+        ctx.fillStyle = colorOf(k) + 'aa';
+        ctx.fill();
+        ctx.strokeStyle = colorOf(k);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(a, lvl);
+        ctx.lineTo(b, lvl);
+        ctx.stroke();
+      });
+
+      // Grass line on top
+      ctx.beginPath();
+      for (let i = 0; i < NODES; i++) (i ? ctx.lineTo(i * DX, H[i]) : ctx.moveTo(0, H[0]));
+      ctx.strokeStyle = '#2e7d32';
+      ctx.lineWidth = 5.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      // Basin badges under each outlet
+      const total = counts.reduce((a, b) => a + b, 0);
+      shed.major.forEach((sink, k) => {
+        const cx = sink * DX, badgeY = Math.min(595, H[sink] + 28);
+        ctx.fillStyle = colorOf(k);
+        ctx.beginPath();
+        ctx.roundRect(cx - 46, badgeY - 12, 92, 24, 6);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${nameOf(k)}: ${total > 0 ? Math.round((counts[k] || 0) / total * 100) : 0}%`, cx, badgeY);
+        ctx.textBaseline = 'alphabetic';
+      });
+
+      // Drainage divides at the crests between basins
+      for (const d of shed.divides) {
+        const px = d * DX, py = H[d];
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px, 50);
+        ctx.lineTo(px, py - 6);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(px - 57, 24, 114, 22, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText("Drainage Divide", px, 35);
+        ctx.textBaseline = 'alphabetic';
+      }
+
+      // Raindrops (coloured by the basin they drain to)
+      for (const b of drops) {
+        const pos = b.position;
+        const c = b.basin === null ? '#38bdf8' : colorOf(b.basin);
+        const rad = b.circleRadius || 5.5;
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.beginPath();
+        ctx.arc(pos.x - rad * 0.35, pos.y - rad * 0.35, rad * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Tool cursor
+      if (pointerX >= 0 && pointerX <= 1000 && pointerY >= 0 && pointerY <= 625) {
+        if (activeTool === 'Sculpt') {
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.arc(pointerX, pointerY, 95, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(2, 132, 199, 0.12)';
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText("Sculpt Ridgeline", pointerX, pointerY - 102);
+        } else {
+          ctx.fillStyle = 'rgba(120, 144, 156, 0.75)';
+          ctx.beginPath();
+          ctx.arc(pointerX, pointerY - 12, 14, 0, Math.PI * 2);
+          ctx.arc(pointerX - 11, pointerY - 8, 10, 0, Math.PI * 2);
+          ctx.arc(pointerX + 11, pointerY - 8, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#29b6f6';
+          ctx.beginPath();
+          ctx.arc(pointerX - 7, pointerY + 6, 2, 0, Math.PI * 2);
+          ctx.arc(pointerX + 7, pointerY + 10, 2, 0, Math.PI * 2);
+          ctx.arc(pointerX, pointerY + 14, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    updateHUD();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

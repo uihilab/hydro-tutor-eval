@@ -1,0 +1,6 @@
+metric,n_sections,value,ci_low,ci_high
+4-gram overlap with other sections of the same lesson,120,0.0224,0.019,0.0264
+4-gram overlap with sections of a different lesson (baseline),120,0.0045,0.0033,0.0059
+4-gram overlap between parts of one knowledge-base document (human baseline),128,0.0612,0.0414,0.0833
+lessons with an exact sentence repeated across sections,32,0.0,,
+"repeated sentences, share of all sentences",2304,0.0,,

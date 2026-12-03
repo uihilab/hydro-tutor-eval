@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The River Slingshot: Meander Velocity & Erosion</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #14532d;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--surface-dim);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover { background: #e2e8f0; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The River Slingshot: Meander Velocity & Point Bar Mechanics</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Outer Cut Bank Velocity</span>
+        <span class="hud-value" id="hudOuter" style="color: var(--error);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Inner Bar Velocity</span>
+        <span class="hud-value" id="hudInner" style="color: var(--success);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Channel Sinuosity</span>
+        <span class="hud-value" id="hudSinuosity" style="color: var(--primary);">—</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Upstream River Discharge</span>
+          <span id="flowVal">—</span>
+        </div>
+        <input type="range" id="flowSlider" min="20" max="100" value="70">
+      </div>
+
+      <div class="button-group">
+        <button id="addLeavesBtn" class="primary">Spawn Floating Leaves</button>
+        <button id="resetBtn">Reset Channel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ==========================================
+    // CHANNEL (top-down view, flow from top to bottom)
+    // ==========================================
+    const APEX_Y = 312;
+    const APEX_DEFAULT = 760, APEX_MIN = 520, APEX_MAX = 880;
+    let meanderApexX = APEX_DEFAULT;
+    let isDraggingApex = false;
+
+    const CHANNEL_WIDTH = 130;                 // px
+    const WIDTH_FT = 100;
+    const FT_PER_PX = WIDTH_FT / CHANNEL_WIDTH;
+    const MANNING_N = 0.035, SLOPE = 0.0008;
+    let dischargeCfs = 1400;
+
+    // Quadratic Bezier centreline; "outer" is the side away from the centre of curvature
+    function getCenterline(t) {
+      const p0x = 500, p0y = 0, p1x = meanderApexX, p1y = APEX_Y, p2x = 500, p2y = 625;
+      const omt = 1 - t;
+      const x = omt * omt * p0x + 2 * omt * t * p1x + t * t * p2x;
+      const y = omt * omt * p0y + 2 * omt * t * p1y + t * t * p2y;
+      const dx = 2 * omt * (p1x - p0x) + 2 * t * (p2x - p1x);
+      const dy = 2 * omt * (p1y - p0y) + 2 * t * (p2y - p1y);
+      const ddx = 2 * (p2x - 2 * p1x + p0x), ddy = 2 * (p2y - 2 * p1y + p0y);
+      const len = Math.hypot(dx, dy) || 1;
+      const kappa = Math.abs(dx * ddy - dy * ddx) / (len * len * len);   // 1/px
+      // unit normal pointing to the OUTER bank (opposite the centre of curvature)
+      let ox = -dy / len, oy = dx / len;
+      const towardCentre = ox * ddx + oy * ddy;           // curve accelerates toward the centre
+      if (towardCentre > 0) { ox = -ox; oy = -oy; }
+      return { x, y, ox, oy, len, kappa, tx: dx / len, ty: dy / len };
+    }
+    // Position at lateral coordinate eta: -1 = inner bank, +1 = outer bank
+    function pointAt(t, eta) {
+      const c = getCenterline(t);
+      return { x: c.x + c.ox * eta * CHANNEL_WIDTH / 2, y: c.y + c.oy * eta * CHANNEL_WIDTH / 2, c };
+    }
+
+    // ==========================================
+    // HYDRAULICS
+    // ==========================================
+    // Mean velocity from Manning (wide channel): Q = (1.49/n) B y^(5/3) S^(1/2)
+    function meanFlow() {
+      const y = Math.pow(dischargeCfs * MANNING_N / (1.49 * WIDTH_FT * Math.sqrt(SLOPE)), 0.6);
+      return { y, U: dischargeCfs / (WIDTH_FT * y) };
+    }
+    // In a bend the fast core is pushed toward the outer bank, and it peaks a little
+    // downstream of the apex. Lateral skew s ~ 0.8 * B / Rc (width over bend radius), capped.
+    const skewAt = (t) => {
+      const k = getCenterline(Math.max(0, t - 0.08)).kappa;          // lagged: peak past the apex
+      return Math.min(0.5, 0.8 * WIDTH_FT * k / FT_PER_PX);
+    };
+    const speedAt = (t, eta, U) => U * (1 + skewAt(t) * eta);        // ft/s
+
+    // Point bar width (fraction of the full width, measured from the inner bank) along the bend
+    const BAR_T0 = 0.28, BAR_T1 = 0.8;
+    function barWidth(t) {
+      const sApex = skewAt(0.58);
+      if (sApex <= 0.04 || t <= BAR_T0 || t >= BAR_T1) return 0;
+      const barMax = Math.min(0.75, sApex * 1.6);
+      return barMax * Math.pow(Math.sin(Math.PI * (t - BAR_T0) / (BAR_T1 - BAR_T0)), 1.4);
+    }
+    // A particle's lane (-1..1 across the whole channel) squeezed into the open water beside the bar
+    // How far the bar is under water: dry at low flow, covered from about bankfull up
+    const barSubmerged = () => { const f = Math.max(0, Math.min(1, (dischargeCfs - 600) / 700)); return f * f * (3 - 2 * f); };
+    const laneToEta = (t, lane) => {
+      const e0 = -1 + (2 * barWidth(t) + 0.04) * (1 - barSubmerged());   // lanes spread over the bar as it floods
+      return e0 + (lane + 1) / 2 * (1 - e0);
+    };
+    // Water over the bar is shallow, so it moves slower than in the main channel
+    const shallowFactor = (t, eta) => (eta < -1 + 2 * barWidth(t) ? 0.55 : 1);
+
+    function sinuosity() {
+      let L = 0, prev = getCenterline(0);
+      for (let i = 1; i <= 200; i++) {
+        const c = getCenterline(i / 200);
+        L += Math.hypot(c.x - prev.x, c.y - prev.y);
+        prev = c;
+      }
+      return L / 625;
+    }
+
+    function updateHUD() {
+      const { U } = meanFlow();
+      const s = skewAt(0.5 + 0.08);
+      document.getElementById('hudOuter').textContent = `${(U * (1 + s)).toFixed(1)} ft/s`;
+      document.getElementById('hudInner').textContent = `${(U * (1 - s)).toFixed(1)} ft/s`;
+      const si = sinuosity();
+      const tag = si < 1.05 ? 'Straight' : si < 1.5 ? 'Sinuous' : 'Meandering';
+      document.getElementById('hudSinuosity').textContent = `${si.toFixed(2)} (${tag})`;
+    }
+
+    // ==========================================
+    // PARTICLES: white = water moving at the local speed; leaves ride the surface, where the
+    // bend's spiral (secondary) flow drifts them toward the outer bank
+    // ==========================================
+    const MAX_LEAVES = 60;
+    const particles = [];
+    function newParticle(isLeaf, anywhere) {
+      return {
+        t: anywhere ? Math.random() : Math.random() * 0.06,
+        eta: (Math.random() - 0.5) * 1.6,
+        size: 3 + Math.random() * 3,
+        isLeaf,
+      };
+    }
+    for (let i = 0; i < 170; i++) particles.push(newParticle(Math.random() < 0.15, true));
+
+    // Apex drag: the handle sits on the river at the bend (the curve's midpoint), and the
+    // curve's control point is set so that midpoint follows the cursor
+    const handleX = () => 250 + meanderApexX / 2;
+    const apexFromHandle = (x) => Math.max(APEX_MIN, Math.min(APEX_MAX, 2 * x - 500));
+    function canvasPoint(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: ((clientX - rect.left) / rect.width) * V_WIDTH, y: ((clientY - rect.top) / rect.height) * V_HEIGHT };
+    }
+    canvas.addEventListener('mousedown', (e) => {
+      const p = canvasPoint(e.clientX, e.clientY);
+      if (Math.hypot(p.x - handleX(), p.y - APEX_Y) < 45) isDraggingApex = true;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isDraggingApex) return;
+      meanderApexX = apexFromHandle(canvasPoint(e.clientX, e.clientY).x);
+      updateHUD();
+    });
+    window.addEventListener('mouseup', () => isDraggingApex = false);
+    canvas.addEventListener('touchstart', (e) => {
+      const p = canvasPoint(e.touches[0].clientX, e.touches[0].clientY);
+      if (Math.hypot(p.x - handleX(), p.y - APEX_Y) < 50) { isDraggingApex = true; e.preventDefault(); }
+    }, { passive: false });
+    window.addEventListener('touchmove', (e) => {
+      if (!isDraggingApex) return;
+      meanderApexX = apexFromHandle(canvasPoint(e.touches[0].clientX, e.touches[0].clientY).x);
+      updateHUD();
+    }, { passive: false });
+    window.addEventListener('touchend', () => isDraggingApex = false);
+
+    // Controls
+    function flowLabel(val) {
+      const labels = ["Low Baseflow", "Moderate Flow", "Bankfull High Flow", "Flood Surge"];
+      return `${labels[Math.min(3, Math.floor((val - 20) / 20))]} (${Math.round(dischargeCfs)} cfs)`;
+    }
+    document.getElementById('flowSlider').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value);
+      dischargeCfs = val * 20;
+      document.getElementById('flowVal').textContent = flowLabel(val);
+      updateHUD();
+    });
+    document.getElementById('addLeavesBtn').addEventListener('click', () => {
+      const leaves = particles.filter((p) => p.isLeaf).length;
+      for (let i = 0; i < Math.min(25, MAX_LEAVES - leaves); i++) particles.push(newParticle(true, false));
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      meanderApexX = APEX_DEFAULT;
+      updateHUD();
+    });
+
+    // ==========================================
+    // MAIN LOOP (time-based)
+    // ==========================================
+    const VIS = 15;                  // drawing speed-up: px/s per ft/s
+    const ERODE_PX_PER_FTS = 2;      // bend migration rate per ft/s of outer velocity above the threshold
+    const ERODE_THRESHOLD = 3.0;     // ft/s the outer bank resists before it starts to erode
+    let frame = 0, lastTime = null;
+    function loop() {
+      frame++;
+      const now = performance.now();
+      const dt = lastTime === null ? 0 : Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const { U } = meanFlow();
+
+      // Outer-bank erosion + inner-bank deposition: the bend slowly migrates outward
+      if (!isDraggingApex) {
+        const uOut = U * (1 + skewAt(0.58));
+        const grow = ERODE_PX_PER_FTS * Math.max(0, uOut - ERODE_THRESHOLD) * dt;
+        if (grow > 0 && meanderApexX < APEX_MAX) meanderApexX = Math.min(APEX_MAX, meanderApexX + grow);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        const c = getCenterline(p.t);
+        const etaNow = laneToEta(p.t, p.eta);
+        const v = speedAt(p.t, etaNow, U) * shallowFactor(p.t, etaNow);   // ft/s
+        p.t += v * VIS * dt / c.len;
+        if (p.isLeaf) p.eta = Math.min(0.85, p.eta + 1.2 * skewAt(p.t) * dt);   // surface drift outward
+        if (p.t >= 1) {
+          const extraLeaf = p.isLeaf && particles.filter((q) => q.isLeaf).length > 28;
+          if (extraLeaf) { particles.splice(i, 1); continue; }
+          Object.assign(p, newParticle(p.isLeaf, false));
+        }
+      }
+
+      if (frame % 10 === 0) updateHUD();
+      render(U);
+      requestAnimationFrame(loop);
+    }
+
+    // ==========================================
+    // RENDERING
+    // ==========================================
+    // Static scenery (seeded so it never flickers)
+    const scenery = (() => {
+      let seed = 11;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const grass = [];
+      for (let i = 0; i < 260; i++) grass.push({ x: rnd() * V_WIDTH, y: rnd() * V_HEIGHT, r: 1 + rnd() * 2.2, a: 0.08 + rnd() * 0.12 });
+      const trees = [];
+      for (const [x, y] of [[90, 90], [160, 210], [70, 360], [210, 470], [120, 560], [960, 80], [930, 250], [975, 430], [915, 560], [300, 60], [330, 600]]) {
+        trees.push({ x, y, r: 16 + rnd() * 12 });
+      }
+      return { grass, trees };
+    })();
+
+    function pill(text, x, y, align, dot) {
+      ctx.font = '600 12px "Google Sans", system-ui, sans-serif';
+      const w = ctx.measureText(text).width + 26, h = 24;
+      const x0 = align === 'right' ? x - w : x;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.18)';
+      ctx.shadowBlur = 6;
+      ctx.beginPath();
+      ctx.roundRect(x0, y - h / 2, w, h, 12);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = dot;
+      ctx.beginPath();
+      ctx.arc(x0 + 12, y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x0 + 21, y + 0.5);
+      ctx.textBaseline = 'alphabetic';
+      return { x0, w };
+    }
+
+    function render(U) {
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // Floodplain
+      const land = ctx.createLinearGradient(0, 0, V_WIDTH, V_HEIGHT);
+      land.addColorStop(0, '#5f9c3a');
+      land.addColorStop(1, '#4d8a2e');
+      ctx.fillStyle = land;
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+      for (const g of scenery.grass) {
+        ctx.fillStyle = `rgba(20, 60, 20, ${g.a})`;
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const STEPS = 90;
+      const inner = [], outer = [], mid = [];
+      for (let i = 0; i <= STEPS; i++) {
+        const t = i / STEPS;
+        inner.push(pointAt(t, -1));
+        outer.push(pointAt(t, 1));
+        mid.push(pointAt(t, 0));
+      }
+      const strokePath = (pts) => { ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); };
+
+      // Riparian vegetation strip along the river
+      strokePath(mid);
+      ctx.strokeStyle = 'rgba(38, 83, 26, 0.55)';
+      ctx.lineWidth = CHANNEL_WIDTH + 46;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      // Trees (kept clear of the river)
+      for (const tr of scenery.trees) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+        ctx.beginPath();
+        ctx.ellipse(tr.x + 5, tr.y + 6, tr.r, tr.r * 0.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#2f6b1f';
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, tr.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.beginPath();
+        ctx.arc(tr.x - tr.r * 0.3, tr.y - tr.r * 0.3, tr.r * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Earthen banks, then the water
+      const channel = () => {
+        ctx.beginPath();
+        inner.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+        for (let i = STEPS; i >= 0; i--) ctx.lineTo(outer[i].x, outer[i].y);
+        ctx.closePath();
+      };
+      channel();
+      ctx.strokeStyle = '#8a6a3b';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      channel();
+      ctx.fillStyle = '#7cc8ea';
+      ctx.fill();
+
+      // Deeper, faster water toward the outer bank: light at the inner side, dark at the outer
+      for (let i = 0; i < STEPS; i++) {
+        const s = skewAt((i + 0.5) / STEPS);
+        const bands = [[-0.2, 0.35, 0.35], [0.35, 1, 0.8]];
+        for (const [e0, e1, k] of bands) {
+          const a = pointAt(i / STEPS, e0), b = pointAt((i + 1) / STEPS, e0);
+          const c = pointAt((i + 1) / STEPS, e1), d = pointAt(i / STEPS, e1);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y);
+          ctx.closePath();
+          ctx.fillStyle = `rgba(2, 94, 150, ${Math.min(0.7, 0.12 + s * 1.3) * k})`;
+          ctx.fill();
+        }
+      }
+
+      // Point bar: sand beach inside the channel along the inner bank
+      const sApex = skewAt(0.58);
+      let barTip = null;
+      if (sApex > 0.04) {
+        const barMax = Math.min(0.75, sApex * 1.6);
+        const t0 = BAR_T0, t1 = BAR_T1;
+        const edge = [];
+        ctx.beginPath();
+        for (let i = 0; i <= 50; i++) {
+          const t = t0 + (t1 - t0) * i / 50;
+          const p = pointAt(t, -1);
+          i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y);
+        }
+        for (let i = 50; i >= 0; i--) {
+          const t = t0 + (t1 - t0) * i / 50;
+          const p = pointAt(t, -1 + 2 * barWidth(t));
+          edge.push(p);
+          ctx.lineTo(p.x, p.y);
+        }
+        ctx.closePath();
+        const midT = (t0 + t1) / 2;
+        const inP = pointAt(midT, -1), outP = pointAt(midT, -1 + 2 * barMax);
+        const sand = ctx.createLinearGradient(inP.x, inP.y, outP.x, outP.y);
+        sand.addColorStop(0, '#f3e2b3');
+        sand.addColorStop(1, '#e2c27f');
+        ctx.fillStyle = sand;
+        ctx.fill();
+        // At higher flow a thin, clear layer of water covers the bar (sand still visible through it)
+        const sub = barSubmerged();
+        if (sub > 0) {
+          ctx.fillStyle = `rgba(125, 200, 234, ${0.55 * sub})`;
+          ctx.fill();
+        }
+        // wet sand edge where the water laps the bar (fades once the bar is under water)
+        ctx.beginPath();
+        edge.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+        ctx.strokeStyle = `rgba(160, 120, 60, ${0.55 * (1 - sub)})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        barTip = pointAt(0.55, -1 + barMax);
+      }
+
+      // Cut bank: a steep, crumbling earth edge on the outer side just past the apex
+      const i0 = Math.floor(STEPS * 0.38), i1 = Math.floor(STEPS * 0.8);
+      ctx.beginPath();
+      for (let i = i0; i <= i1; i++) {
+        const jag = ((i * 37) % 7) / 7 * 0.08;
+        const p = pointAt(i / STEPS, 1.02 + jag);
+        i === i0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+      }
+      const erode = Math.min(1, sApex * 3.5);              // stronger bend, more active erosion
+      ctx.globalAlpha = 0.25 + 0.75 * erode;
+      ctx.strokeStyle = '#6b3f1d';
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(220, 120, 60, 0.9)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Soft flow lines and direction chevrons
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+      ctx.lineWidth = 1.2;
+      for (const eta of [-0.45, 0, 0.45]) {
+        strokePath(Array.from({ length: STEPS + 1 }, (_, i) => pointAt(i / STEPS, laneToEta(i / STEPS, eta))));
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 3;
+      for (const t of [0.1, 0.9]) {
+        const c = getCenterline(t);
+        const tx = -c.oy, ty = c.ox;                  // downstream tangent (flow runs top to bottom)
+        const dir = ty < 0 ? -1 : 1;
+        const fx = tx * dir, fy = ty * dir;
+        ctx.beginPath();
+        ctx.moveTo(c.x - fx * 8 + c.ox * 10, c.y - fy * 8 + c.oy * 10);
+        ctx.lineTo(c.x + fx * 6, c.y + fy * 6);
+        ctx.lineTo(c.x - fx * 8 - c.ox * 10, c.y - fy * 8 - c.oy * 10);
+        ctx.stroke();
+      }
+
+      // Water tracers and leaves
+      for (const p of particles) {
+        const eta = laneToEta(p.t, p.eta);
+        const q = pointAt(p.t, eta);
+        if (p.isLeaf) {
+          ctx.fillStyle = '#a3e635';
+          ctx.beginPath();
+          ctx.ellipse(q.x, q.y, p.size * 1.4, p.size * 0.75, Math.atan2(q.c.oy, q.c.ox) + Math.PI / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+          ctx.beginPath();
+          ctx.arc(q.x, q.y, p.size * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Labels with leader lines, on the land beside each bank
+      const inBank = pointAt(0.52, -1), cut = pointAt(0.62, 1.05);
+      const labIn = { x: inBank.x - 70, y: inBank.y + 60 };
+      const labOut = { x: cut.x + 60, y: cut.y + 40 };
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 1.5;
+      if (barTip) {
+        ctx.beginPath();
+        ctx.moveTo(labIn.x, labIn.y);
+        ctx.lineTo(barTip.x, barTip.y);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(labOut.x, labOut.y);
+      ctx.lineTo(cut.x, cut.y);
+      ctx.stroke();
+      if (barTip) pill('Point bar · slow water drops sand', labIn.x, labIn.y, 'right', '#e2c27f');
+      pill('Cut bank · fast water erodes', labOut.x, labOut.y, 'left', '#c2410c');
+
+      // Drag handle on the river, with its hint right above it
+      const hx = handleX();
+      ctx.beginPath();
+      ctx.arc(hx, APEX_Y, isDraggingApex ? 13 : 11, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.3)';
+      ctx.shadowBlur = 8;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#0284c7';
+      ctx.stroke();
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.arc(hx, APEX_Y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '600 11px "Google Sans", system-ui, sans-serif';
+      const hint = '◄ drag ►';
+      const hw = ctx.measureText(hint).width + 16;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+      ctx.beginPath();
+      ctx.roundRect(hx - hw / 2, APEX_Y - 42, hw, 20, 10);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.fillText(hint, hx, APEX_Y - 28);
+
+      ctx.restore();
+    }
+
+    document.getElementById('flowVal').textContent = flowLabel(70);
+    updateHUD();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

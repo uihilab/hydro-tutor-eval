@@ -1,0 +1,16 @@
+kind,metric,n,mean,ci_low,ci_high
+all,similarity,197,0.7363,0.72,0.7516
+all,similarity_floor,197,0.33,0.3108,0.3483
+all,grounded,197,0.5882,0.5537,0.6242
+all,support_prob,197,0.5806,0.5546,0.6084
+all,answer_words,197,193.7411,158.9386,231.7891
+article,similarity,99,0.7186,0.6987,0.7393
+article,similarity_floor,99,0.3697,0.3454,0.3963
+article,grounded,99,0.5382,0.4884,0.5832
+article,support_prob,99,0.5365,0.5005,0.5713
+article,answer_words,99,265.0303,200.4003,337.6626
+book,similarity,98,0.7541,0.7281,0.779
+book,similarity_floor,98,0.2899,0.2648,0.3164
+book,grounded,98,0.6388,0.5872,0.6884
+book,support_prob,98,0.6251,0.5834,0.6654
+book,answer_words,98,121.7245,113.949,129.8273

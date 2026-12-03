@@ -1,0 +1,13 @@
+kind,outcome,n,share
+all,answered,197,0.985
+all,declined: router,1,0.005
+all,declined: coverage check,1,0.005
+all,failed,1,0.005
+article,answered,99,0.99
+article,declined: router,0,0.0
+article,declined: coverage check,1,0.01
+article,failed,0,0.0
+book,answered,98,0.98
+book,declined: router,1,0.01
+book,declined: coverage check,0,0.0
+book,failed,1,0.01

@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Unit Hydrograph Convolver: Excess Rain to Direct Runoff</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--surface-dim);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover { background: #e2e8f0; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The Unit Hydrograph Convolver: Excess Rain to Direct Runoff</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Total Excess Rain (Σ P)</span>
+        <span class="hud-value" id="hudRain" style="color: var(--chart-1);">4.2 in</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Compound Peak Flow (Q_peak)</span>
+        <span class="hud-value" id="hudPeak" style="color: var(--error);">3,840 cfs</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Time to Peak (from rain start)</span>
+        <span class="hud-value" id="hudTp" style="color: var(--success);">5.0 hrs</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Sustained Baseflow (Q_base)</span>
+          <span id="baseVal">200 cfs</span>
+        </div>
+        <input type="range" id="baseSlider" min="0" max="600" value="200" step="50">
+      </div>
+
+      <div class="button-group">
+        <button id="decomposeBtn" class="primary">Superposition: ON</button>
+        <button id="presetStormBtn">Front-Loaded Storm</button>
+        <button id="resetBtn">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // 1-Hour Unit Hydrograph Ordinates (cfs per 1.0 inch excess rain)
+    // Time increments: t = 0, 1, 2, 3, 4, 5, 6, 7 hours
+    const UH = [0, 450, 1100, 850, 420, 180, 60, 0];
+
+    // 3 Discrete Rainfall Pulses (inches)
+    const rainPulses = [1.2, 2.0, 1.0];
+    let activeDragBar = -1;
+
+    let baseflow = 200;
+    let showSuperposition = true;
+
+    // Hyetograph Chart Bounds (Upper pane)
+    const HYE_LEFT = 110;
+    const HYE_TOP = 80;
+    const HYE_WIDTH = 800;
+    const HYE_HEIGHT = 110;
+
+    // Hydrograph Chart Bounds (Lower pane)
+    const HYDRO_LEFT = 110;
+    const HYDRO_TOP = 250;
+    const HYDRO_WIDTH = 800;
+    const HYDRO_HEIGHT = 310;
+
+    const TOTAL_HOURS = 11;
+    const MAX_RAIN = 3.5;
+
+    // Both charts share one time axis, so pulse m (falling during hour m-1 to m)
+    // sits directly above the hours its runoff starts from.
+    const xOfHour = (t) => HYDRO_LEFT + (t / TOTAL_HOURS) * HYDRO_WIDTH;
+    function barAt(x) {
+      for (let i = 0; i < 3; i++) {
+        if (x >= xOfHour(i) && x < xOfHour(i + 1)) return i;
+      }
+      return -1;
+    }
+    function rainFromY(y) {
+      const frac = 1.0 - ((y - HYE_TOP) / HYE_HEIGHT);
+      return Math.max(0, Math.min(MAX_RAIN, Math.round(frac * MAX_RAIN * 10) / 10));
+    }
+
+    function convolveHydrograph() {
+      const totalSteps = TOTAL_HOURS + 1;
+      const directQ = new Float32Array(totalSteps).fill(0);
+      const pulseQ = [
+        new Float32Array(totalSteps).fill(0),
+        new Float32Array(totalSteps).fill(0),
+        new Float32Array(totalSteps).fill(0)
+      ];
+
+      // Linear convolution
+      for (let p = 0; p < 3; p++) {
+        const pRain = rainPulses[p];
+        for (let i = 0; i < UH.length; i++) {
+          const tIdx = p + i;
+          if (tIdx < totalSteps) {
+            const val = pRain * UH[i];
+            pulseQ[p][tIdx] = val;
+            directQ[tIdx] += val;
+          }
+        }
+      }
+
+      return { directQ, pulseQ };
+    }
+
+    function updateHUD() {
+      const totalRain = rainPulses.reduce((a, b) => a + b, 0).toFixed(1);
+      document.getElementById('hudRain').textContent = `${totalRain} in`;
+
+      const { directQ } = convolveHydrograph();
+      let maxQ = 0;
+      let maxT = 0;
+      for (let t = 0; t < directQ.length; t++) {
+        const total = directQ[t] + baseflow;
+        if (total > maxQ) {
+          maxQ = total;
+          maxT = t;
+        }
+      }
+
+      document.getElementById('hudPeak').textContent = `${Math.round(maxQ).toLocaleString()} cfs`;
+      document.getElementById('hudTp').textContent = `${maxT}.0 hrs`;
+    }
+
+    // Direct Canvas Interaction: Dragging Hyetograph Bars
+    canvas.addEventListener('mousedown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * V_WIDTH;
+      const y = ((e.clientY - rect.top) / rect.height) * V_HEIGHT;
+
+      const i = barAt(x);
+      if (i >= 0 && y >= HYE_TOP - 15 && y <= HYE_TOP + HYE_HEIGHT + 15) activeDragBar = i;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (activeDragBar === -1) return;
+      const rect = canvas.getBoundingClientRect();
+      const y = ((e.clientY - rect.top) / rect.height) * V_HEIGHT;
+
+      rainPulses[activeDragBar] = rainFromY(y);
+      updateHUD();
+    });
+
+    window.addEventListener('mouseup', () => activeDragBar = -1);
+
+    // Touch Support
+    canvas.addEventListener('touchstart', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.touches[0].clientX - rect.left) / rect.width) * V_WIDTH;
+      const y = ((e.touches[0].clientY - rect.top) / rect.height) * V_HEIGHT;
+
+      const i = barAt(x);
+      if (i >= 0 && y >= HYE_TOP - 20 && y <= HYE_TOP + HYE_HEIGHT + 20) {
+        activeDragBar = i;
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchmove', (e) => {
+      if (activeDragBar === -1) return;
+      const rect = canvas.getBoundingClientRect();
+      const y = ((e.touches[0].clientY - rect.top) / rect.height) * V_HEIGHT;
+      rainPulses[activeDragBar] = rainFromY(y);
+      updateHUD();
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => activeDragBar = -1);
+
+    // Controls
+    document.getElementById('baseSlider').addEventListener('input', (e) => {
+      baseflow = parseInt(e.target.value);
+      document.getElementById('baseVal').textContent = `${baseflow} cfs`;
+      updateHUD();
+    });
+
+    const decompBtn = document.getElementById('decomposeBtn');
+    decompBtn.addEventListener('click', () => {
+      showSuperposition = !showSuperposition;
+      decompBtn.textContent = showSuperposition ? "Superposition: ON" : "Superposition: OFF";
+    });
+
+    document.getElementById('presetStormBtn').addEventListener('click', () => {
+      rainPulses[0] = 3.2;
+      rainPulses[1] = 1.6;
+      rainPulses[2] = 0.4;
+      updateHUD();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      rainPulses[0] = 1.2;
+      rainPulses[1] = 2.0;
+      rainPulses[2] = 1.0;
+      baseflow = 200;
+      showSuperposition = true;
+      decompBtn.textContent = "Superposition: ON";
+      document.getElementById('baseSlider').value = 200;
+      document.getElementById('baseVal').textContent = "200 cfs";
+      updateHUD();
+    });
+
+    function loop() {
+      const { directQ, pulseQ } = convolveHydrograph();
+
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // ==========================================
+      // UPPER PANE: EXCESS PRECIPITATION HYETOGRAPH
+      // ==========================================
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(HYE_LEFT, HYE_TOP, HYE_WIDTH, HYE_HEIGHT);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(HYE_LEFT, HYE_TOP, HYE_WIDTH, HYE_HEIGHT);
+
+      // Hyetograph Horizontal Gridlines
+      for (let r = 1.0; r <= 3.0; r += 1.0) {
+        const y = HYE_TOP + HYE_HEIGHT - (r / MAX_RAIN) * HYE_HEIGHT;
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(HYE_LEFT, y);
+        ctx.lineTo(HYE_LEFT + HYE_WIDTH, y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${r.toFixed(1)}"`, HYE_LEFT - 8, y + 3);
+      }
+
+      // Hour ticks on the shared time axis
+      for (let t = 0; t <= TOTAL_HOURS; t++) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${t}h`, xOfHour(t), HYE_TOP + HYE_HEIGHT + 13);
+      }
+
+      // Draggable excess-rain bars: pulse i falls during hour i to i+1
+      const pulseColors = ['#0284c7', '#0d9488', '#d97706'];
+      for (let i = 0; i < 3; i++) {
+        const x0 = xOfHour(i) + 1;
+        const w = xOfHour(i + 1) - xOfHour(i) - 2;
+        const barH = (rainPulses[i] / MAX_RAIN) * HYE_HEIGHT;
+        const barY = HYE_TOP + HYE_HEIGHT - barH;
+
+        ctx.fillStyle = pulseColors[i];
+        ctx.fillRect(x0, barY, w, barH);
+
+        // Handle strip (an outline marks a pulse dragged down to zero)
+        if (barH > 8) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(x0 + 4, barY + 2, w - 8, 4);
+        } else {
+          ctx.strokeStyle = pulseColors[i];
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x0, HYE_TOP + HYE_HEIGHT - 8, w, 8);
+        }
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`P${i + 1} = ${rainPulses[i].toFixed(1)}"`, x0 + w / 2, barY - 7);
+      }
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText("EXCESS RAINFALL HYETOGRAPH (rain left after infiltration losses; drag bars to adjust)", HYE_LEFT, HYE_TOP - 24);
+
+      // ==========================================
+      // LOWER PANE: CONVOLUTED STREAMFLOW HYDROGRAPH
+      // ==========================================
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(HYDRO_LEFT, HYDRO_TOP, HYDRO_WIDTH, HYDRO_HEIGHT);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(HYDRO_LEFT, HYDRO_TOP, HYDRO_WIDTH, HYDRO_HEIGHT);
+
+      // Discharge axis rescales so large storms stay on the chart
+      let maxTotal = 0;
+      for (let t = 0; t <= TOTAL_HOURS; t++) maxTotal = Math.max(maxTotal, directQ[t] + baseflow);
+      const MAX_SCALE_Q = Math.max(6000, Math.ceil(maxTotal * 1.1 / 1000) * 1000);
+      const qStep = MAX_SCALE_Q > 10000 ? 2000 : 1000;
+
+      // Discharge Horizontal Gridlines
+      for (let q = qStep; q < MAX_SCALE_Q; q += qStep) {
+        const y = HYDRO_TOP + HYDRO_HEIGHT - (q / MAX_SCALE_Q) * HYDRO_HEIGHT;
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(HYDRO_LEFT, y);
+        ctx.lineTo(HYDRO_LEFT + HYDRO_WIDTH, y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${q.toLocaleString()}`, HYDRO_LEFT - 8, y + 3);
+      }
+
+      // Time Vertical Gridlines
+      for (let t = 0; t <= TOTAL_HOURS; t++) {
+        const x = HYDRO_LEFT + (t / TOTAL_HOURS) * HYDRO_WIDTH;
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, HYDRO_TOP);
+        ctx.lineTo(x, HYDRO_TOP + HYDRO_HEIGHT);
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${t}h`, x, HYDRO_TOP + HYDRO_HEIGHT + 16);
+      }
+
+      // 1. Baseflow Strip Layer
+      const baseflowY = HYDRO_TOP + HYDRO_HEIGHT - (baseflow / MAX_SCALE_Q) * HYDRO_HEIGHT;
+      ctx.fillStyle = 'rgba(100, 116, 139, 0.12)';
+      ctx.fillRect(HYDRO_LEFT, baseflowY, HYDRO_WIDTH, HYDRO_TOP + HYDRO_HEIGHT - baseflowY);
+
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(HYDRO_LEFT, baseflowY);
+      ctx.lineTo(HYDRO_LEFT + HYDRO_WIDTH, baseflowY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Baseflow (${baseflow} cfs)`, HYDRO_LEFT + 12, baseflowY - 6);
+
+      // 2. Individual Decomposed Pulse Sub-Hydrographs
+      if (showSuperposition) {
+        for (let p = 0; p < 3; p++) {
+          // Each pulse's direct runoff drawn on top of baseflow, so wherever one
+          // pulse acts alone its line coincides with the total
+          ctx.beginPath();
+          for (let t = 0; t <= TOTAL_HOURS; t++) {
+            const x = HYDRO_LEFT + (t / TOTAL_HOURS) * HYDRO_WIDTH;
+            const q = baseflow + pulseQ[p][t];
+            const y = HYDRO_TOP + HYDRO_HEIGHT - (q / MAX_SCALE_Q) * HYDRO_HEIGHT;
+            if (t === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+
+          ctx.strokeStyle = pulseColors[p];
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      // 3. Composite Total Streamflow Hydrograph (Bold Outer Envelope)
+      ctx.beginPath();
+      ctx.moveTo(HYDRO_LEFT, baseflowY);
+      for (let t = 0; t <= TOTAL_HOURS; t++) {
+        const x = HYDRO_LEFT + (t / TOTAL_HOURS) * HYDRO_WIDTH;
+        const totalQ = directQ[t] + baseflow;
+        const y = HYDRO_TOP + HYDRO_HEIGHT - (totalQ / MAX_SCALE_Q) * HYDRO_HEIGHT;
+        ctx.lineTo(x, y);
+      }
+
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      // Shaded Volume Fill under Composite Curve
+      ctx.lineTo(HYDRO_LEFT + HYDRO_WIDTH, baseflowY);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.18)';
+      ctx.fill();
+
+      // Labels
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("TIME ELAPSED (hours)", HYDRO_LEFT + HYDRO_WIDTH / 2, HYDRO_TOP + HYDRO_HEIGHT + 34);
+
+      ctx.save();
+      ctx.translate(HYDRO_LEFT - 50, HYDRO_TOP + HYDRO_HEIGHT / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText("DISCHARGE Q (cfs)", 0, 0);
+      ctx.restore();
+
+      // Convolution Law Banner
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("DISCRETE CONVOLUTION:   Qn = Σ Pm · U(n − m + 1) + Qbase   ➔   total flow = sum of each pulse's scaled, shifted unit hydrograph", 500, 36);
+
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    updateHUD();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

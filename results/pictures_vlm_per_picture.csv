@@ -1,0 +1,258 @@
+id,where,kind,n_labels,valid,relevance,labels_placed,garbled_text,helps_question,note
+hydrollm_article_0061,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0061,s3.1,generated,3,True,1.0,0.6666666666666666,0.0,1.0,The 'Fertilizer reduction' label is placed over the river rather than on the farm.
+hydrollm_article_0061,s4.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0061,s4.2,generated,0,True,1.0,,1.0,0.5,There is garbled text next to the 'Water collection process' label.
+hydrollm_article_0066,s1.1,generated,3,True,1.0,1.0,1.0,1.0,The label 'Surface runoff' is misspelled as 'Surface runoffff'.
+hydrollm_article_0070,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0094,s1.1,generated,2,True,0.5,1.0,0.0,1.0,"Missing the distinct suburban and city comparison, showing only meadow and a residential street."
+hydrollm_article_0099,s1.1,generated,2,True,1.0,1.0,1.0,1.0,The word 'Infiltration' is misspelled as 'Infilltration'.
+hydrollm_article_0099,s2.1,generated,3,True,1.0,1.0,0.0,0.5,The label 'Infiltration' is misspelled as 'Infliltration'.
+hydrollm_article_0099,s3.2,generated,0,True,1.0,,0.0,1.0,
+hydrollm_article_0105,s1.1,generated,3,True,1.0,1.0,1.0,0.5,There is garbled text in the center of the image.
+hydrollm_article_0131,s1.2,generated,3,True,0.5,0.6666666666666666,0.0,0.5,The image does not show seasonal changes in water levels as requested.
+hydrollm_article_0133,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0141,s1.1,generated,2,True,1.0,1.0,1.0,1.0,The word 'Infiltration' is misspelled as 'Infilltration'.
+hydrollm_article_0153,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0169,s1.1,generated,3,True,0.5,0.3333333333333333,0.0,0.0,The map geography is completely distorted and Las Vegas is placed in Texas.
+hydrollm_article_0174,s1.1,generated,2,True,1.0,1.0,0.0,1.0,The label 'Infiltration' is misspelled as 'Inflitration'.
+hydrollm_article_0179,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0204,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0246,s1.1,generated,2,True,1.0,1.0,1.0,1.0,The label 'contaminants' is misspelled as 'contaminents'.
+hydrollm_article_0261,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0263,s1.1,generated,3,True,1.0,1.0,0.0,0.5,The image shows sources and transport but does not address isotopic techniques.
+hydrollm_article_0263,s1.2,generated,3,True,1.0,1.0,0.0,0.5,The image shows nitrate sources but does not illustrate isotopic techniques.
+hydrollm_article_0271,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0276,s1.1,generated,3,True,0.0,1.0,0.0,0.0,"The precipitation is inverted, showing rain on top and snow on the bottom."
+hydrollm_article_0289,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0322,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0347,s1.1,generated,2,True,0.5,1.0,0.0,0.5,The underground aquifer is shown as full rather than dry.
+hydrollm_article_0369,s1.1,generated,3,True,1.0,1.0,1.0,1.0,Typos in 'Infilltration' and 'runofff'.
+hydrollm_article_0385,s3.2,generated,3,True,1.0,1.0,0.0,0.5,
+hydrollm_article_0385,s4.1,generated,0,True,1.0,,0.0,1.0,
+hydrollm_article_0385,s4.2,generated,0,True,1.0,,0.0,0.5,
+hydrollm_article_0404,s1.1,generated,2,True,1.0,0.5,0.0,1.0,The 'Cover Crops' label points to a grassy area that is part of the buffer strip rather than a crop field.
+hydrollm_article_0415,s1.1,generated,3,True,1.0,1.0,0.0,0.5,The image shows soil processes but lacks the groundwater component mentioned in the question.
+hydrollm_article_0415,s2.2,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0415,s3.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0415,s3.2,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0416,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0422,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0424,s1.1,generated,2,True,1.0,1.0,1.0,1.0,The word 'Infiltration' is misspelled as 'Inflitration'.
+hydrollm_article_0427,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0431,s1.1,generated,3,True,1.0,1.0,0.0,0.5,The image shows urbanization but does not show dam construction.
+hydrollm_article_0440,s1.1,generated,2,True,1.0,1.0,1.0,1.0,The text inside the similarity window grids is garbled.
+hydrollm_article_0467,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0482,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0486,s1.1,generated,2,True,1.0,0.5,1.0,1.0,The word 'Infiltration' is misspelled as 'Inflitration'.
+hydrollm_article_0532,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0563,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0565,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0619,s1.1,generated,3,True,1.0,1.0,0.0,0.5,
+hydrollm_article_0620,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0634,s1.1,generated,3,True,0.5,1.0,1.0,1.0,The image shows a sequence rather than a side-by-side comparison and contains garbled text above the green arrow.
+hydrollm_article_0634,s1.2,generated,0,True,1.0,,0.0,1.0,
+hydrollm_article_0634,s2.2,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0634,s3.2,generated,2,True,1.0,1.0,1.0,0.5,There is garbled text above the rain garden.
+hydrollm_article_0634,s4.1,generated,3,True,1.0,1.0,1.0,1.0,There is a typo in one of the forested area labels.
+hydrollm_article_0711,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0720,s1.1,generated,2,True,1.0,1.0,0.0,1.0,The label 'Infiltration' is misspelled as 'Inflitration'.
+hydrollm_article_0741,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0741,s2.2,generated,2,True,1.0,1.0,1.0,1.0,The word 'Infiltration' is misspelled as 'Infliltration'.
+hydrollm_article_0741,s4.1,generated,0,True,1.0,,1.0,1.0,The word 'infiltration' is misspelled as 'infilltration'.
+hydrollm_article_0741,s4.2,generated,2,True,1.0,1.0,0.0,0.5,
+hydrollm_article_0762,s1.2,generated,3,True,0.0,0.0,0.0,0.0,"The labels and effects are placed under 'Neutral' instead of 'La Niña', and the geography is incorrect."
+hydrollm_article_0768,s1.1,generated,3,True,1.0,1.0,0.0,0.5,The image shows runoff pollutants but does not address the specific chemical parameters or seasonal changes mentioned in the question.
+hydrollm_article_0768,s2.2,generated,2,True,1.0,1.0,0.0,0.5,
+hydrollm_article_0768,s3.2,generated,2,True,1.0,1.0,0.0,0.5,
+hydrollm_article_0768,s4.2,generated,2,True,1.0,1.0,0.0,0.5,"The image illustrates turbidity/sediment but does not address conductance, temperature, DO, pH, or seasonality."
+hydrollm_article_0861,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0885,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0885,s1.2,generated,3,True,0.5,1.0,0.0,1.0,Missing arrows indicating nitrogen conversion to gas.
+hydrollm_article_0902,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0911,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_0967,s1.1,generated,4,True,1.0,0.5,0.0,0.5,Missing 'Drought' labels and 'Flood' labels are placed in the wrong region for La Niña.
+hydrollm_article_0967,s1.2,generated,4,True,1.0,1.0,0.0,0.5,The image illustrates NAO effects but does not address ENSO or the succession of hazards.
+hydrollm_article_1000,s1.1,generated,3,True,1.0,1.0,0.0,0.5,"The image does not show building exposure, only surface types."
+hydrollm_article_1007,s1.1,generated,3,True,0.5,0.6666666666666666,1.0,0.5,Missing one label and contains garbled text at the top.
+hydrollm_article_1026,s1.2,generated,3,True,1.0,1.0,0.0,0.5,The image explains flow but does not address isotopic composition.
+hydrollm_article_1031,s1.1,generated,2,True,0.0,1.0,0.0,0.0,The image shows river morphology/channelization rather than flow regimes (hydrographs) over time.
+hydrollm_article_1040,s2.2,generated,3,True,1.0,1.0,0.0,0.5,
+hydrollm_article_1059,s1.2,generated,2,True,1.0,1.0,0.0,0.5,
+hydrollm_article_1059,s2.1,generated,2,True,1.0,1.0,1.0,1.0,The word 'Infiltration' is misspelled as 'Inflitration'.
+hydrollm_article_1081,s1.1,generated,3,True,1.0,1.0,0.0,1.0,The word 'Infiltration' is misspelled as 'Inflitration'.
+hydrollm_article_1173,s1.1,generated,2,True,0.5,1.0,0.0,0.5,Missing arrows highlighting the additional events and lacks axes to show the threshold.
+hydrollm_article_1181,s1.1,generated,3,True,1.0,1.0,0.0,0.5,The map shows sources but does not illustrate temporal variation.
+hydrollm_article_1184,s1.1,generated,2,True,0.5,1.0,1.0,0.5,The month names are garbled and it lacks a clear representation of changing water levels.
+hydrollm_article_1216,s1.1,generated,4,True,0.5,0.75,1.0,0.5,The image lacks a nighttime scene and contains a misspelled label.
+hydrollm_article_1219,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_1247,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_1248,s1.1,generated,3,True,1.0,0.6666666666666666,1.0,0.5,The label 'Local Precipitation Patterns' is replaced by garbled text.
+hydrollm_article_1248,s1.2,generated,4,True,1.0,0.75,0.0,1.0,The label 'Snow Drift' is missing.
+hydrollm_article_1279,s1.1,generated,3,True,1.0,1.0,0.0,0.5,The image shows the process but does not illustrate soil frost as requested in the learner's question.
+hydrollm_article_1279,s1.2,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_1310,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_1389,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_1586,s1.1,generated,2,True,1.0,1.0,0.0,0.5,Shows intensity difference but does not address frequency or spatial distribution.
+hydrollm_article_1599,s1.1,generated,3,True,1.0,0.3333333333333333,0.0,0.5,The evaporation arrow points to the leaves and the evapotranspiration arrow points to the air.
+hydrollm_article_1599,s2.2,generated,3,True,1.0,1.0,0.0,0.5,The image shows transpiration but does not illustrate the evaporation component of evapotranspiration.
+hydrollm_article_1599,s3.2,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_1599,s4.1,generated,4,True,1.0,1.0,0.0,0.5,The diagram shows transpiration but does not illustrate the evaporation component of evapotranspiration.
+hydrollm_article_1691,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_1695,s1.1,generated,3,True,0.0,0.3333333333333333,0.0,0.0,"The image shows moisture content increasing from top to bottom, which is the opposite of the request."
+hydrollm_article_1866,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_1869,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_1888,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_1897,s1.1,generated,2,True,1.0,1.0,0.0,0.5,
+hydrollm_article_1897,s3.1,generated,2,True,1.0,1.0,0.0,0.5,
+hydrollm_article_1897,s3.2,generated,3,True,1.0,0.6666666666666666,0.0,1.0,The label for Sudan is placed outside the country's borders.
+hydrollm_article_1903,s1.1,generated,2,True,1.0,0.5,0.0,1.0,The 'Water table' label is placed above the well instead of on the green line.
+hydrollm_article_1929,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_1929,s1.2,generated,3,True,1.0,1.0,0.0,0.5,The image lacks the irrigated agricultural systems mentioned in the learner's question.
+hydrollm_article_1948,s1.1,generated,3,True,1.0,0.3333333333333333,0.0,0.5,The labels 'Injection well' and 'Infiltration gallery' are swapped/incorrectly named.
+hydrollm_article_1948,s1.2,generated,0,True,1.0,,0.0,1.0,
+hydrollm_article_1948,s3.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_1969,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_article_1978,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_1978,s3.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_article_1986,s1.1,generated,3,True,1.0,1.0,0.0,0.5,
+hydrollm_article_1997,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0000,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0002,s1.1,generated,3,True,0.5,1.0,0.0,1.0,Many required organ percentages are missing or incorrect.
+hydrollm_book_0003,s1.1,generated,3,True,1.0,0.6666666666666666,1.0,1.0,One 'Glaciers' label is incorrectly placed in Australia and there is garbled text over South America.
+hydrollm_book_0008,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0009,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0010,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0012,s1.1,generated,3,True,1.0,0.3333333333333333,0.0,0.5,The labels for Main stream and Tributaries are swapped.
+hydrollm_book_0012,s1.2,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0017,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0019,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0024,s1.1,generated,3,True,1.0,0.6666666666666666,1.0,1.0,The label 'Growing droplet' is misspelled as 'Crowing droplet'.
+hydrollm_book_0031,s1.1,generated,2,True,1.0,1.0,1.0,1.0,The word 'Infiltration' is misspelled as 'Inflitration'.
+hydrollm_book_0037,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0039,s1.2,generated,4,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0041,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0042,s1.1,generated,2,True,1.0,1.0,0.0,0.5,The image shows actual evaporation but does not illustrate potential evaporation for comparison.
+hydrollm_book_0042,s1.2,generated,2,True,1.0,1.0,0.0,0.5,The diagram shows potential evaporation but lacks the comparison to actual evaporation needed to answer the learner's question.
+hydrollm_book_0046,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0055,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0055,s1.2,generated,2,True,0.5,1.0,0.0,0.5,The label 'evaporation' is missing and the 'evapotranspiration' label is repeated.
+hydrollm_book_0059,s1.1,generated,2,True,1.0,0.5,0.0,1.0,One 'Reference Evaporation' label is incorrectly placed in the soil.
+hydrollm_book_0065,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0081,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0082,s1.2,generated,4,True,0.5,1.0,0.0,0.5,"The image compares rainy vs dry and natural vs paved, but not both simultaneously as requested."
+hydrollm_book_0086,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0087,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0088,s1.1,generated,2,True,1.0,1.0,0.0,0.5,The image shows total porosity but does not explicitly distinguish or label effective porosity.
+hydrollm_book_0088,s1.2,generated,3,True,0.5,1.0,0.0,0.5,The image lacks a visual representation of isolated pores to contrast with effective porosity.
+hydrollm_book_0097,s1.1,generated,4,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0102,s1.1,generated,3,True,0.5,0.0,0.0,0.0,The water types are assigned to the wrong soil textures and movement patterns.
+hydrollm_book_0105,s1.1,generated,4,True,1.0,1.0,1.0,1.0,The second infiltration label is misspelled as 'Infilltration'.
+hydrollm_book_0114,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0125,s1.1,generated,3,True,1.0,1.0,1.0,1.0,There is garbled text immediately below the 'Recession limb' label.
+hydrollm_book_0127,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0128,s1.1,generated,2,True,1.0,1.0,1.0,1.0,The word 'Infiltration' is misspelled as 'Infilltration'.
+hydrollm_book_0136,s1.1,generated,2,True,0.5,1.0,0.0,0.5,The image shows both processes but fails to contrast dry vs wet soil conditions.
+hydrollm_book_0139,s1.1,generated,3,True,1.0,1.0,1.0,1.0,There is some garbled text next to the word 'Rainfall'.
+hydrollm_book_0143,s1.1,generated,3,True,0.5,0.6666666666666666,0.0,0.5,The 'Current meter' label is missing.
+hydrollm_book_0160,s1.1,generated,3,True,0.5,1.0,0.0,1.0,The image lacks a cross-section of a stream.
+hydrollm_book_0167,s1.1,generated,3,True,0.5,0.6666666666666666,1.0,0.0,The y-axis scale is non-monotonic and contains nonsense numbers.
+hydrollm_book_0177,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0182,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0183,s1.1,generated,3,True,0.5,1.0,0.0,1.0,Missing the 'high dissolved oxygen' and 'low dissolved oxygen' labels.
+hydrollm_book_0184,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0189,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0190,s1.2,generated,3,True,1.0,1.0,1.0,1.0,There is a garbled duplicate of the word 'Cadmium' near the green arrow.
+hydrollm_book_0191,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0192,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0194,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0195,s1.1,generated,2,True,1.0,1.0,1.0,1.0,There is a garbled text box containing 'NRLEDS Permit' below the correct label.
+hydrollm_book_0198,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0206,s1.1,generated,2,True,0.5,1.0,0.0,0.5,"The river is not flowing steadily but is sloping downwards, and the label 'Future access' is repeated."
+hydrollm_book_0209,s1.2,generated,3,True,1.0,1.0,0.0,1.0,
+hydrollm_book_0216,s1.1,generated,3,True,0.5,1.0,0.0,0.5,The image lacks population growth markers to show increasing pressure.
+hydrollm_book_0216,s1.2,generated,3,True,0.5,0.3333333333333333,0.0,0.0,The chart lacks axes and the labels do not correctly align with the data lines.
+tpl_fu_on_topic_00,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_fu_on_topic_01,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_fu_on_topic_04,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_fu_on_topic_05,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_fu_on_topic_06,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_fu_on_topic_06,s1.2,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_fu_on_topic_07,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_fu_on_topic_08,s1.1,generated,4,True,1.0,1.0,0.0,1.0,
+tpl_fu_vague_00,s1.1,generated,4,True,1.0,1.0,0.0,1.0,
+tpl_fu_vague_01,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_fu_vague_01,s1.2,generated,3,True,0.5,1.0,0.0,1.0,The image lacks a clear suburban street and lawn context.
+tpl_fu_vague_02,s1.1,generated,2,True,1.0,0.5,1.0,1.0,The label 'Infiltration' is misspelled and placed in the saturated zone instead of the surface zone.
+tpl_fu_vague_03,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_fu_vague_04,s1.1,generated,2,True,0.5,0.5,1.0,0.0,The discharge value is garbled and the label is placed below the curve instead of next to the value.
+tpl_fu_vague_05,s1.1,generated,3,True,0.0,1.0,0.0,0.0,The image shows a graph of water levels over time rather than a picture of a river.
+tpl_fu_vague_06,s1.1,generated,4,True,0.5,0.75,1.0,0.5,The timeline is fragmented and contains garbled text near the historical flood labels.
+tpl_fu_vague_07,s1.1,generated,2,True,1.0,1.0,1.0,1.0,The word 'Infiltration' is misspelled as 'Inflitration'.
+tpl_fu_vague_08,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_fu_vague_09,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_fu_vague_10,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_fu_vague_11,s1.1,generated,2,True,1.0,1.0,0.0,1.0,The image is missing the 'low moisture' label.
+tpl_fu_vague_12,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_fu_vague_13,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_fu_vague_14,s1.1,generated,3,True,0.5,0.6666666666666666,0.0,0.5,The satellite is not labeled and the object looks more like a camera than a satellite.
+tpl_fu_vague_15,s1.1,generated,2,True,0.5,1.0,0.0,0.5,Missing labels for 'wet soil' and 'dry soil'.
+tpl_fu_vague_15,s1.2,generated,0,True,1.0,,0.0,1.0,
+tpl_fu_vague_16,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_fu_vague_17,s1.1,generated,4,True,0.5,0.75,0.0,0.5,The 'Tracer pulse' label is missing.
+tpl_fu_vague_19,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_fu_vague_19,s1.2,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_lesson_00,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_lesson_00,s3.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_lesson_01,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_lesson_01,s3.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_lesson_02,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_lesson_02,s2.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_lesson_02,s3.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_lesson_02,s4.1,generated,2,True,0.5,0.5,1.0,0.0,The labels 'Recharge' and 'Decharge' are swapped/misplaced and there is a typo.
+tpl_lesson_03,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_lesson_03,s2.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_lesson_03,s3.1,generated,4,True,1.0,1.0,0.0,1.0,
+tpl_lesson_03,s4.2,generated,0,True,0.0,,0.0,0.0,The image shows global orbital paths and a storm inset rather than radar vs satellite coverage gaps.
+tpl_lesson_04,s1.1,generated,2,True,0.5,1.0,0.0,1.0,The water level is not marked as 3.30 feet.
+tpl_lesson_04,s2.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_lesson_05,s1.1,generated,2,True,0.5,1.0,0.0,0.5,Missing the specific water level measurements (2 feet and 15 feet).
+tpl_lesson_05,s3.1,generated,2,True,0.5,1.0,0.0,0.5,The warning sign is missing the specific 21 feet measurement.
+tpl_lesson_06,s1.1,generated,2,True,1.0,1.0,1.0,0.5,Several return period labels are misspelled or distorted.
+tpl_lesson_06,s3.1,generated,3,True,1.0,1.0,1.0,0.5,The x-axis label for the first bar contains a typo ('50yean peciod').
+tpl_lesson_07,s1.1,generated,2,True,1.0,1.0,1.0,1.0,The word 'Infiltration' is misspelled as 'Inflitration'.
+tpl_lesson_07,s2.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_lesson_07,s3.2,generated,0,True,1.0,,0.0,1.0,
+tpl_lesson_07,s4.2,generated,4,True,1.0,1.0,0.0,1.0,
+tpl_lesson_08,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_lesson_08,s2.2,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_lesson_08,s3.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_lesson_09,s1.1,generated,2,True,1.0,1.0,1.0,1.0,The word 'Infiltration' is misspelled as 'Inflltration'.
+tpl_lesson_09,s2.2,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_lesson_10,s1.1,generated,2,True,0.0,0.0,0.0,0.0,The image incorrectly labels grain size difference as primary vs secondary porosity.
+tpl_lesson_10,s3.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_lesson_11,s1.1,generated,3,True,1.0,0.6666666666666666,0.0,0.5,The 'Moisture Content' label is used as a general header rather than indicating specific values at different depths.
+tpl_lesson_11,s2.2,generated,4,True,1.0,1.0,0.0,0.5,The arrows do not visually differentiate the different rates of flow.
+tpl_lesson_13,s1.1,generated,3,True,1.0,1.0,1.0,0.5,There is misspelled text 'Won intensity' and 'high intensity' is overlapping.
+tpl_lesson_13,s2.1,generated,3,True,1.0,0.3333333333333333,0.0,1.0,The labels 'Undercatch' and 'Rain droplets' are placed on the gauge body rather than pointing to the relevant phenomena.
+tpl_lesson_13,s2.2,generated,3,True,1.0,1.0,0.0,0.5,Missing the specific note about being properly exposed and serviced.
+tpl_lesson_13,s3.1,generated,3,True,1.0,0.6666666666666666,0.0,1.0,The 'Overshoot' label is placed at the base of the beam instead of where the beam misses the rain.
+tpl_lesson_13,s3.2,generated,0,True,0.0,,0.0,0.0,"The image shows a cloud over a watershed and an explosion, not satellite coverage versus undetected storm cells."
+tpl_lesson_13,s4.2,generated,3,True,0.5,1.0,1.0,0.5,The image contains garbled text and is not formatted as a proper table.
+tpl_lesson_14,s1.1,generated,3,True,0.5,0.6666666666666666,0.0,0.5,The arrows point from the sensor to the surface instead of showing reflected energy moving toward the sensor.
+tpl_lesson_14,s2.1,generated,4,True,1.0,1.0,0.0,0.5,The image shows the data product but does not explain the 'step by step' process of remote sensing.
+tpl_lesson_15,s1.1,generated,2,True,0.0,1.0,0.0,0.0,"The image incorrectly shows water soaking into wet soil and running off dry soil, which is the opposite of how soil moisture affects infiltration."
+tpl_lesson_15,s2.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_lesson_15,s4.2,generated,2,True,0.5,0.5,0.0,0.0,High moisture is incorrectly labeled in the central US instead of the Northwest.
+tpl_lesson_16,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_lesson_16,s3.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_lesson_16,s4.1,generated,2,True,0.5,0.0,0.0,0.5,The labels are placed as titles rather than identifying the specific lines on the graph.
+tpl_lesson_17,s1.1,generated,4,True,1.0,1.0,0.0,1.0,
+tpl_lesson_17,s3.1,generated,4,True,0.5,1.0,0.0,0.5,The image lacks a groundwater well and specific oxygen-18 or deuterium values.
+tpl_lesson_19,s1.1,generated,2,True,0.5,1.0,0.0,0.5,The image shows a pond but lacks the comparison to storm sewers and the time-based release process.
+tpl_lesson_19,s2.1,generated,2,True,1.0,1.0,0.0,0.5,Shows storm sewers but does not show flood retention facilities for comparison.
+tpl_lesson_19,s4.1,generated,2,True,1.0,0.5,0.0,1.0,The label 'Parking lot' is missing.
+tpl_topic_switch_01,s1.1,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_topic_switch_01,s1.2,generated,2,True,1.0,1.0,0.0,1.0,
+tpl_topic_switch_08,s1.1,generated,3,True,1.0,1.0,0.0,1.0,
+tpl_topic_switch_09,s1.1,generated,3,True,1.0,1.0,1.0,1.0,There is garbled text overlapping the first residence time label.

@@ -1,0 +1,122 @@
+{
+ "_about": "Seconds per 768 px picture on an RTX 5060 (8 GB), models already loaded unless noted. Ideogram 4 nf4 (diffusers, 20 steps, full guidance, two 5.2 GB transformers swapped every step; scratchpad ideogram/render768.log). Qwen-Image 2.1 nf4 PyTorch CUDA with VAE tiling (40 steps; 8 steps with Pruna LoRA; scratchpad qwenimage/results.jsonl; the 40-step runs before VAE tiling spilled into shared memory and are excluded). Qwen-Image 2.1 int4 ONNX on WebGPU (onnxruntime-node 1.30, the files on Hugging Face; total includes loading every graph; scratchpad onnx/js/webgpu5_timings.json).",
+ "ideogram4_nf4_20step_cuda": [
+  288.0,
+  227.1,
+  293.9,
+  211.8
+ ],
+ "qwen_nf4_40step_cuda": [
+  49.9,
+  49.8,
+  51.6,
+  51.3,
+  51.3,
+  51.1,
+  50.5
+ ],
+ "qwen_nf4_8step_cuda": [
+  12.5,
+  12.0,
+  12.1,
+  12.2,
+  12.0,
+  13.9,
+  12.6,
+  12.6,
+  12.5,
+  12.4
+ ],
+ "qwen_int4_8step_webgpu": [
+  {
+   "topic": "water_cycle",
+   "total_ms": 72054,
+   "text_encoder": 8453,
+   "transformer_load": 6100,
+   "prefix": 976,
+   "step1": 6287,
+   "step2": 5264,
+   "step3": 5197,
+   "step4": 5174,
+   "step5": 5143,
+   "step6": 5179,
+   "step7": 5088,
+   "step8": 5114,
+   "denoise": 42454,
+   "vae": 13502
+  },
+  {
+   "topic": "runoff_compare",
+   "total_ms": 67190,
+   "text_encoder": 6820,
+   "transformer_load": 4904,
+   "prefix": 908,
+   "step1": 6174,
+   "step2": 5229,
+   "step3": 5257,
+   "step4": 5282,
+   "step5": 5138,
+   "step6": 5311,
+   "step7": 5283,
+   "step8": 5362,
+   "denoise": 43043,
+   "vae": 10834
+  },
+  {
+   "topic": "cone_depression",
+   "total_ms": 70551,
+   "text_encoder": 8223,
+   "transformer_load": 5373,
+   "prefix": 1257,
+   "step1": 5799,
+   "step2": 5631,
+   "step3": 5223,
+   "step4": 5260,
+   "step5": 5126,
+   "step6": 5085,
+   "step7": 5231,
+   "step8": 5161,
+   "denoise": 42526,
+   "vae": 12363
+  },
+  {
+   "topic": "meander",
+   "total_ms": 70015,
+   "text_encoder": 8760,
+   "transformer_load": 5632,
+   "prefix": 1316,
+   "step1": 6197,
+   "step2": 5300,
+   "step3": 5376,
+   "step4": 5078,
+   "step5": 5183,
+   "step6": 5134,
+   "step7": 5101,
+   "step8": 5104,
+   "denoise": 42494,
+   "vae": 10966
+  },
+  {
+   "topic": "divide",
+   "total_ms": 71436,
+   "text_encoder": 8234,
+   "transformer_load": 5572,
+   "prefix": 1054,
+   "step1": 6139,
+   "step2": 5271,
+   "step3": 5364,
+   "step4": 5313,
+   "step5": 5162,
+   "step6": 5129,
+   "step7": 5149,
+   "step8": 5106,
+   "denoise": 42643,
+   "vae": 13189
+  }
+ ],
+ "sdturbo_512_1step_pytorch_cuda": {
+  "pictures": 60,
+  "seconds_total": 12,
+  "source": "scratchpad sdtest paint_caption.py log: 'painted 60 in 12s'"
+ }
+}

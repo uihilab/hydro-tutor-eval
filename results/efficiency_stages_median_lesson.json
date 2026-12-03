@@ -1,0 +1,76 @@
+{
+ "id": "hydrollm_article_0099",
+ "note": "the lesson with the median response duration in run R1; times in seconds from the arrival of the message",
+ "response_end": 401.462,
+ "narration_end": 451.935,
+ "stages": [
+  {
+   "stage": "Reading your question…",
+   "seconds": 0.006
+  },
+  {
+   "stage": "Checking my library…",
+   "seconds": 4.419
+  },
+  {
+   "stage": "Planning your lesson…",
+   "seconds": 4.443
+  },
+  {
+   "stage": "Writing “What causes water to flow over the land surface?”…",
+   "seconds": 63.266
+  },
+  {
+   "stage": "Finding a picture…",
+   "seconds": 73.237
+  },
+  {
+   "stage": "Writing quiz questions…",
+   "seconds": 77.221
+  },
+  {
+   "stage": "Writing “How vegetation and soil affect runoff pathways”…",
+   "seconds": 83.283
+  },
+  {
+   "stage": "Finding a picture…",
+   "seconds": 105.884
+  },
+  {
+   "stage": "Drawing a chart…",
+   "seconds": 110.114
+  },
+  {
+   "stage": "Writing quiz questions…",
+   "seconds": 119.695
+  },
+  {
+   "stage": "Writing “How these mechanisms shape flood forecasting models”…",
+   "seconds": 127.012
+  },
+  {
+   "stage": "Adding an activity…",
+   "seconds": 146.464
+  },
+  {
+   "stage": "Finding a picture…",
+   "seconds": 146.466
+  },
+  {
+   "stage": "Writing quiz questions…",
+   "seconds": 150.194
+  },
+  {
+   "stage": "Writing the final quiz…",
+   "seconds": 157.607
+  },
+  {
+   "stage": "Painting 3 pictures on your device…",
+   "seconds": 201.69
+  },
+  {
+   "stage": null,
+   "seconds": 401.461
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+metric,value
+charts_attempted,100.0
+drew_first_try,0.97
+data_ok_first_try,0.78
+mean_data_repairs,0.31
+delivered_rate,0.89

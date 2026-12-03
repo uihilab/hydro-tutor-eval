@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Ghyben-Herzberg Lens: Coastal Saltwater Intrusion</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--surface-dim);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover { background: #e2e8f0; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The Ghyben-Herzberg Lens: Coastal Saltwater Intrusion & Upconing</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Water Table Head (h)</span>
+        <span class="hud-value" id="hudHead" style="color: var(--chart-1);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Theoretical Saline Depth (z = 40h)</span>
+        <span class="hud-value" id="hudDepth" style="color: var(--on-surface);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Well Tap Quality</span>
+        <span class="hud-value" id="hudQuality" style="color: var(--success);">—</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Well Extraction Pumping Rate</span>
+          <span id="pumpVal">Moderate Extraction</span>
+        </div>
+        <input type="range" id="pumpSlider" min="0" max="100" value="35">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Inland Rainfall Recharge</span>
+          <span id="rechargeVal">—</span>
+        </div>
+        <input type="range" id="rechargeSlider" min="10" max="80" value="45">
+      </div>
+
+      <div class="button-group">
+        <button id="stressBtn" class="primary">Simulate Overdraft Crisis</button>
+        <button id="resetBtn">Reset Aquifer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Geographic Layout
+    const COAST_X = 720;
+    const SEA_LEVEL_Y = 220;
+    const BEDROCK_Y = 575;
+
+    // One vertical scale for everything, so the picture obeys z = 40 h exactly
+    const FT_PER_PX_V = 200 / (BEDROCK_Y - SEA_LEVEL_Y);   // aquifer floor 200 ft below sea level
+    const FT_PER_PX_H = 5;                                   // 720 px = 3,600 ft to the shore
+    const AQUIFER_D = 200;
+    const GH = 40;                                           // rho_f / (rho_s - rho_f) = 1.000 / 0.025
+    const K = 50, B_FRESH = 100, T = K * B_FRESH;            // ft/day, ft, ft2/day
+    const POROSITY = 0.3;
+    const Q_MAX_GPM = 150;
+    const R_EFF = 100;                                       // ft: rounds the upconing peak under the well
+
+    const NUM_NODES = 121;
+    const dx = COAST_X / (NUM_NODES - 1);
+
+    let wellX = 460;
+    let wellDepth = 350;          // intake, ~73 ft below sea level
+    let isDraggingWell = false;
+
+    let pumpRate = 0.35;          // fraction of Q_MAX_GPM
+    let inlandHead = 5.0;         // ft above sea level at the inland divide (set by rainfall)
+
+    // Ground elevation profile: gentle coastal plain dipping into the ocean
+    function getGroundElevation(x) {
+      if (x < COAST_X) {
+        return 140 + Math.pow(x / COAST_X, 1.4) * 80; // Land slope
+      } else {
+        const t = (x - COAST_X) / (V_WIDTH - COAST_X);
+        return 220 + t * 90; // Ocean continental shelf slope
+      }
+    }
+
+    // Freshwater head above sea level (ft) at a screen x, with the well pumping.
+    // Natural lens: Dupuit flow over the interface gives h = h0 sqrt(1 - x/L), zero at the shore.
+    // Well: drawdown from the image-well method (the sea holds the head at 0):
+    // s = Q / (4 pi T) ln(r_image^2 / r^2).
+    function headFt(xPx) {
+      if (xPx >= COAST_X) return 0;
+      const hNat = inlandHead * Math.sqrt(1 - xPx / COAST_X);
+      const Q = pumpRate * Q_MAX_GPM * 1440 / 7.48;          // ft3/day
+      const xw = wellX * FT_PER_PX_H, x = xPx * FT_PER_PX_H, xi = 2 * COAST_X * FT_PER_PX_H - xw;
+      const s = Q / (4 * Math.PI * T) * Math.log(((x - xi) ** 2 + R_EFF ** 2) / ((x - xw) ** 2 + R_EFF ** 2));
+      return Math.max(0, hNat - s);
+    }
+    const interfaceFt = (h) => Math.min(AQUIFER_D, GH * h);  // Ghyben-Herzberg
+
+    // Displayed profiles ease toward the equilibrium (interfaces move slowly in reality)
+    const waterTableY = new Float32Array(NUM_NODES);
+    const saltInterfaceY = new Float32Array(NUM_NODES);
+    function targetProfiles(i) {
+      const h = headFt(i * dx);
+      return [SEA_LEVEL_Y - h / FT_PER_PX_V, SEA_LEVEL_Y + interfaceFt(h) / FT_PER_PX_V];
+    }
+    function snapProfiles() {
+      for (let i = 0; i < NUM_NODES; i++) [waterTableY[i], saltInterfaceY[i]] = targetProfiles(i);
+    }
+    const nodeAt = (x) => Math.max(0, Math.min(NUM_NODES - 1, Math.round(x / dx)));
+    const shownHeadFt = (x) => (SEA_LEVEL_Y - waterTableY[nodeAt(x)]) * FT_PER_PX_V;
+    const shownInterfaceY = (x) => saltInterfaceY[nodeAt(x)];
+
+    let isSalinized = false;
+
+    // Groundwater tracers: only the fresh water flows (the salt wedge is nearly still)
+    const tracers = [];
+    function respawnTracer(p) {
+      p.x = 10 + Math.random() * (COAST_X - 60);
+      const top = waterTableY[nodeAt(p.x)] + 4, bot = saltInterfaceY[nodeAt(p.x)] - 4;
+      p.y = top + Math.random() * Math.max(0, bot - top);
+    }
+
+    function updateHUD() {
+      const h = shownHeadFt(wellX);
+      document.getElementById('hudHead').textContent = `+${h.toFixed(1)} ft`;
+      document.getElementById('hudDepth').textContent = `${((shownInterfaceY(wellX) - SEA_LEVEL_Y) * FT_PER_PX_V).toFixed(1)} ft`;
+      const qualityHUD = document.getElementById('hudQuality');
+      if (isSalinized) {
+        qualityHUD.textContent = "SALINIZED BRINE (UPCONING FAILURE)";
+        qualityHUD.style.color = "var(--error)";
+      } else {
+        qualityHUD.textContent = "POTABLE FRESHWATER";
+        qualityHUD.style.color = "var(--success)";
+      }
+    }
+
+    // Drag well handle
+    canvas.addEventListener('mousedown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * V_WIDTH;
+      const y = ((e.clientY - rect.top) / rect.height) * V_HEIGHT;
+      if (Math.hypot(x - wellX, y - (getGroundElevation(wellX) - 20)) < 35 || Math.abs(x - wellX) < 22) {
+        isDraggingWell = true;
+      }
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isDraggingWell) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * V_WIDTH;
+      wellX = Math.max(160, Math.min(COAST_X - 60, x));
+    });
+    window.addEventListener('mouseup', () => isDraggingWell = false);
+    canvas.addEventListener('touchstart', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.touches[0].clientX - rect.left) / rect.width) * V_WIDTH;
+      const y = ((e.touches[0].clientY - rect.top) / rect.height) * V_HEIGHT;
+      if (Math.hypot(x - wellX, y - (getGroundElevation(wellX) - 20)) < 45 || Math.abs(x - wellX) < 30) {
+        isDraggingWell = true;
+        e.preventDefault();
+      }
+    }, { passive: false });
+    window.addEventListener('touchmove', (e) => {
+      if (!isDraggingWell) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.touches[0].clientX - rect.left) / rect.width) * V_WIDTH;
+      wellX = Math.max(160, Math.min(COAST_X - 60, x));
+    }, { passive: false });
+    window.addEventListener('touchend', () => isDraggingWell = false);
+
+    // Controls
+    function pumpLabel(val) {
+      const labels = ["Zero Pumping", "Low Municipal Intake", "Moderate Extraction", "Heavy Pumping", "Overdraft Crisis"];
+      return `${labels[Math.min(4, Math.floor(val / 22))]} (${Math.round(val / 100 * Q_MAX_GPM)} gpm)`;
+    }
+    function rechargeLabel(val) {
+      return `${val < 25 ? 'Drought' : val < 60 ? 'Normal' : 'Wet'} Recharge (+${(val / 45 * 5).toFixed(1)} ft head)`;
+    }
+    function setPump(val) {
+      pumpRate = val / 100;
+      document.getElementById('pumpSlider').value = val;
+      document.getElementById('pumpVal').textContent = pumpLabel(val);
+    }
+    function setRecharge(val) {
+      inlandHead = val / 45 * 5;
+      document.getElementById('rechargeSlider').value = val;
+      document.getElementById('rechargeVal').textContent = rechargeLabel(val);
+    }
+    document.getElementById('pumpSlider').addEventListener('input', (e) => setPump(parseInt(e.target.value)));
+    document.getElementById('rechargeSlider').addEventListener('input', (e) => setRecharge(parseInt(e.target.value)));
+    document.getElementById('stressBtn').addEventListener('click', () => {
+      setPump(95);
+      setRecharge(14);
+      wellX = 580; // closer to the ocean
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      setPump(35);
+      setRecharge(45);
+      wellX = 460;
+      snapProfiles();
+    });
+
+    setPump(35);
+    setRecharge(45);
+    snapProfiles();
+    for (let i = 0; i < 90; i++) { const p = { x: 0, y: 0 }; respawnTracer(p); tracers.push(p); }
+
+    let frame = 0;
+    let lastTime = null;
+    function loop() {
+      frame++;
+      const now = performance.now();
+      const dt = lastTime === null ? 0 : Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // 1. Water table and interface ease toward the Ghyben-Herzberg equilibrium
+      const ease = 1 - Math.exp(-dt / 0.8);
+      for (let i = 0; i < NUM_NODES; i++) {
+        const [wt, si] = targetProfiles(i);
+        waterTableY[i] += (wt - waterTableY[i]) * ease;
+        saltInterfaceY[i] += (si - saltInterfaceY[i]) * ease;
+      }
+      // Salt reaches the intake once the interface under the well rises above it
+      isSalinized = shownInterfaceY(wellX) <= wellDepth;
+
+      // 2. Fresh groundwater moves seaward down the head slope (v = K i / n), faster where the
+      // lens thins at the shore, and converges on the intake when pumping
+      const Q = pumpRate * Q_MAX_GPM * 1440 / 7.48;
+      const VIS = 0.35;
+      for (const p of tracers) {
+        const h1 = shownHeadFt(p.x - dx), h2 = shownHeadFt(p.x + dx);
+        let vx = -K * (h2 - h1) / (2 * dx * FT_PER_PX_H) / POROSITY * 40;
+        let vy = 0;
+        if (Q > 0) {
+          const dX = (wellX - p.x) * FT_PER_PX_H, dY = (wellDepth - p.y) * FT_PER_PX_H;
+          const r = Math.max(60, Math.hypot(dX, dY));
+          const v = Q / (2 * Math.PI * r * B_FRESH * POROSITY);
+          vx += v * dX / r; vy += v * dY / r;
+        }
+        p.x += vx * VIS * dt;
+        p.y += vy * VIS * dt;
+        const n = nodeAt(p.x);
+        if (p.x >= COAST_X - 4 || p.y < waterTableY[n] + 2 || p.y > saltInterfaceY[n] - 2 ||
+            Math.hypot(p.x - wellX, p.y - wellDepth) < 8) respawnTracer(p);
+      }
+
+      if (frame % 8 === 0) updateHUD();
+
+      // ==========================================
+      // CANVAS RENDERING
+      // ==========================================
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // Sky
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, 160);
+      skyGrad.addColorStop(0, '#e0f2fe');
+      skyGrad.addColorStop(1, '#f8fafc');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // 1. Bedrock Bottom
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, BEDROCK_Y, V_WIDTH, V_HEIGHT - BEDROCK_Y);
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText("IMPERMEABLE AQUIFER BEDROCK FLOOR", 40, BEDROCK_Y + 28);
+
+      // 2. Saline Wedge Body (Dense Ocean Saline Zone: ρ = 1.025 g/cm³)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(COAST_X, SEA_LEVEL_Y);
+      for (let i = NUM_NODES - 1; i >= 0; i--) {
+        ctx.lineTo(i * dx, saltInterfaceY[i]);
+      }
+      ctx.lineTo(0, BEDROCK_Y);
+      ctx.lineTo(V_WIDTH, BEDROCK_Y);
+      ctx.lineTo(V_WIDTH, SEA_LEVEL_Y);
+      ctx.closePath();
+
+      const oceanSalineGrad = ctx.createLinearGradient(COAST_X, SEA_LEVEL_Y, 0, BEDROCK_Y);
+      oceanSalineGrad.addColorStop(0, '#0369a1'); // Ocean blue
+      oceanSalineGrad.addColorStop(1, '#082f49'); // Dense deep saltwater wedge
+      ctx.fillStyle = oceanSalineGrad;
+      ctx.fill();
+
+      // Saltwater Wedge Label
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText("INTRUDING SALTWATER WEDGE (ρ = 1.025 g/cm³)", COAST_X - 320, BEDROCK_Y - 30);
+      ctx.restore();
+
+      // 3. Buoyant Freshwater Lens (ρ = 1.000 g/cm³)
+      ctx.save();
+      ctx.beginPath();
+      // Water table top
+      ctx.moveTo(0, waterTableY[0]);
+      for (let i = 1; i < NUM_NODES; i++) {
+        ctx.lineTo(i * dx, waterTableY[i]);
+      }
+      // Ghyben-Herzberg bottom interface
+      for (let i = NUM_NODES - 1; i >= 0; i--) {
+        ctx.lineTo(i * dx, saltInterfaceY[i]);
+      }
+      ctx.closePath();
+
+      const freshLensGrad = ctx.createLinearGradient(0, SEA_LEVEL_Y - 40, 0, BEDROCK_Y);
+      freshLensGrad.addColorStop(0, 'rgba(56, 189, 248, 0.7)'); // Sparkling freshwater cyan
+      freshLensGrad.addColorStop(1, 'rgba(2, 132, 199, 0.85)');
+      ctx.fillStyle = freshLensGrad;
+      ctx.fill();
+
+      // Sharp Saline Interface Boundary Line (Transition Zone)
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+
+      // 4. Vadose Zone (Unsaturated Coastal Soil)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, waterTableY[0]);
+      for (let i = 0; i < NUM_NODES; i++) {
+        ctx.lineTo(i * dx, waterTableY[i]);
+      }
+      ctx.lineTo(COAST_X, getGroundElevation(COAST_X));
+      for (let x = COAST_X; x >= 0; x -= 20) {
+        ctx.lineTo(x, getGroundElevation(x));
+      }
+      ctx.closePath();
+
+      const vadoseGrad = ctx.createLinearGradient(0, 140, 0, SEA_LEVEL_Y);
+      vadoseGrad.addColorStop(0, '#d97706');
+      vadoseGrad.addColorStop(1, '#b45309');
+      ctx.fillStyle = vadoseGrad;
+      ctx.fill();
+
+      // Ground Surface Vegetation
+      ctx.beginPath();
+      ctx.moveTo(0, getGroundElevation(0));
+      for (let x = 10; x <= COAST_X; x += 15) {
+        ctx.lineTo(x, getGroundElevation(x));
+      }
+      ctx.strokeStyle = '#15803d'; // Coastal grassland
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.restore();
+
+      // 5. Open Ocean Body (Right of Coastline)
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.85)';
+      ctx.fillRect(COAST_X, SEA_LEVEL_Y, V_WIDTH - COAST_X, BEDROCK_Y - SEA_LEVEL_Y);
+
+      // Sea Level Mean Line
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, SEA_LEVEL_Y);
+      ctx.lineTo(V_WIDTH, SEA_LEVEL_Y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#0284c7';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText("MEAN SEA LEVEL (DATUM: h = 0)", COAST_X + 20, SEA_LEVEL_Y - 8);
+
+      // 6. Groundwater Flow Tracers
+      for (let p of tracers) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 7. Coastal Extraction Well (Draggable Straw)
+      const wellGroundY = getGroundElevation(wellX);
+
+      // Well Casing Tube
+      ctx.strokeStyle = isSalinized ? '#ef4444' : '#334155';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(wellX, wellGroundY - 20);
+      ctx.lineTo(wellX, wellDepth);
+      ctx.stroke();
+
+      // Screen intake
+      ctx.fillStyle = isSalinized ? '#ef4444' : '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(wellX, wellDepth, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Suction pulsation
+      if (pumpRate > 0.1) {
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = isSalinized ? 'rgba(239, 68, 68, 0.8)' : 'rgba(56, 189, 248, 0.8)';
+        ctx.beginPath();
+        ctx.arc(wellX, wellDepth, 24 + (performance.now() / 60) % 10, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Wellhead Pump House
+      ctx.fillStyle = isSalinized ? '#ef4444' : '#0284c7';
+      ctx.fillRect(wellX - 24, wellGroundY - 30, 48, 30);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("WELL", wellX, wellGroundY - 11);
+
+      // Salinity Alarm Tag
+      if (isSalinized) {
+        ctx.fillStyle = '#ef4444';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText("⚠️ SALTWATER UPCONED INTO INTAKE!", wellX, wellGroundY - 42);
+      } else {
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText("◄ Drag Well Horizontally ►", wellX, wellGroundY - 38);
+      }
+
+      // 8. Physical Law Annotations
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("GHYBEN-HERZBERG EQUATION:  z = [ρf / (ρs - ρf)] · h   ≈   40 · h", 500, 40);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px sans-serif';
+      ctx.fillText("Every 1 ft loss in water table head (h) causes a 40 ft rise (upconing) in the underlying saline interface (z)!", 500, 62);
+
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    updateHUD();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

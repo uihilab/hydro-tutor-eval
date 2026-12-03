@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Hydraulic Jump: Froude Number & Energy Dissipation</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--surface-dim);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover { background: #e2e8f0; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The Hydraulic Jump: Froude Number & Energy Dissipation</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Upstream Froude No. (Fr₁)</span>
+        <span class="hud-value" id="hudFr1" style="color: var(--error);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Kinetic Energy Head Loss (ΔE)</span>
+        <span class="hud-value" id="hudLoss" style="color: var(--chart-3);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Downstream Regime (Fr₂)</span>
+        <span class="hud-value" id="hudRegime" style="color: var(--success);">—</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Sluice Gate Opening</span>
+          <span id="gateVal">—</span>
+        </div>
+        <input type="range" id="gateSlider" min="20" max="80" value="35">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Tailwater Sill Height (Control Weir)</span>
+          <span id="weirVal">—</span>
+        </div>
+        <input type="range" id="weirSlider" min="10" max="90" value="45">
+      </div>
+
+      <div class="button-group">
+        <button id="baffleBtn" class="primary">Baffles: Installed</button>
+        <button id="resetBtn">Reset Jump</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ==========================================
+    // GEOMETRY AND UNITS (ft, s). Horizontal is compressed 5x relative to vertical.
+    // ==========================================
+    const CHANNEL_BED_Y = 500;
+    const GATE_X = 220;
+    const WEIR_X = 820, WEIR_W = 28;
+    const HEADWATER_Y = 160;
+    const FT_PER_PX_V = 0.08;
+    const FT_PER_PX_H = 0.4;
+    const G = 32.2;
+    const H_RES = (CHANNEL_BED_Y - HEADWATER_Y) * FT_PER_PX_V;   // reservoir depth behind the gate
+    const CC = 0.61;              // contraction of the jet just past a sharp sluice gate
+    const C_WEIR = 3.33;          // sharp-crested weir, per ft of width
+    const BAFFLE_X = [GATE_X + 55, GATE_X + 90];    // inside the basin, where a held jump's roller sits
+
+    let gateOpening = 35;   // px
+    let weirHeight = 45;    // px
+    let hasBaffles = true;
+
+    const yOfDepth = (dFt) => CHANNEL_BED_Y - dFt / FT_PER_PX_V;
+
+    // ==========================================
+    // HYDRAULICS
+    // ==========================================
+    function hydraulics() {
+      const a = gateOpening * FT_PER_PX_V;                  // gate opening, ft
+      const y1 = CC * a;                                    // jet depth at the vena contracta
+      const v1 = Math.sqrt(2 * G * (H_RES - y1));           // energy: reservoir head drives the jet
+      const q = v1 * y1;                                    // flow per ft of width
+      const fr1 = v1 / Math.sqrt(G * y1);
+      // Belanger: depth needed just after a jump from y1
+      const y2 = y1 / 2 * (Math.sqrt(1 + 8 * fr1 * fr1) - 1);
+      const v2 = q / y2;
+      const fr2 = v2 / Math.sqrt(G * y2);
+      const e1 = y1 + v1 * v1 / (2 * G);
+      const dE = Math.pow(y2 - y1, 3) / (4 * y1 * y2);
+      // Tailwater held up by the weir: q = C (yt - P)^1.5
+      const P = weirHeight * FT_PER_PX_V;
+      const hw = Math.pow(q / C_WEIR, 2 / 3);
+      const yt = P + hw;
+      const basinPx = WEIR_X - GATE_X - 20;
+      const sm = (f) => { const t = Math.max(0, Math.min(1, f)); return t * t * (3 - 2 * t); };
+      // Place the jump for a given required tailwater and jump length. Every quantity changes
+      // continuously with the tailwater ratio r = yt / need.
+      function place(need, lenFt) {
+        const r = yt / need, lenPx = lenFt / FT_PER_PX_H;
+        let toeX, preDepth = y1, y3 = y1;
+        if (r >= 1) {
+          // More tailwater than needed: the jump creeps upstream to the gate (first 8% of excess),
+          // then water backs up over the jet. Momentum balance with an effective tailwater that
+          // starts at y2 when the toe reaches the gate: y3^2 = yt'^2 - (2 q^2/g)(1/y1 - 1/yt').
+          toeX = GATE_X + 30 * Math.max(0, 1 - (r - 1) / 0.08);
+          const ytE = y2 * (1 + Math.max(0, r - 1.08));
+          y3 = Math.max(y1, Math.sqrt(Math.max(0, ytE * ytE - (2 * q * q / G) * (1 / y1 - 1 / ytE))));
+        } else {
+          // Too little: the fast sheet runs on (thickening by friction) until its conjugate depth
+          // matches the tailwater, pushing the jump downstream
+          const frt2 = q * q / (G * yt * yt * yt);
+          preDepth = Math.max(y1, yt / 2 * (Math.sqrt(1 + 8 * frt2) - 1));
+          const f = Math.min(1.4, Math.max(0, (0.97 - r) / 0.25));
+          toeX = GATE_X + 30 + f * (basinPx - 30);
+        }
+        return { toeX, preDepth, y3, lenPx };
+      }
+      // Without blocks the jump needs the full conjugate depth y2 and is ~6 y2 long. Baffle blocks
+      // (USBR-style basin) hold it with ~85% of that and shorten it to ~2.7 y2, but only if the
+      // tailwater is there: as it drops toward that limit the sheet increasingly overtops the blocks.
+      const free = place(y2, 6.0 * y2);
+      let J = free;
+      if (hasBaffles) {
+        const held = place(0.85 * y2, 2.7 * y2);
+        const w = sm((yt / (0.85 * y2) - 0.75) / 0.25);        // 0 = blocks overtopped, 1 = holding
+        J = {};
+        for (const k of ['toeX', 'preDepth', 'y3', 'lenPx']) J[k] = free[k] + (held[k] - free[k]) * w;
+      }
+      const { toeX, preDepth, y3, lenPx } = J;
+      const state = toeX + lenPx * 0.5 > WEIR_X ? 'swept' : (y3 > 1.15 * y1 ? 'submerged' : 'basin');
+      return { a, y1, v1, q, fr1, y2, v2, fr2, e1, dE, P, hw, yt, lenPx, toeX, preDepth, state, y3 };
+    }
+
+    // Water depth (ft) at a screen x, for drawing and for moving the particles.
+    // A sheet thinner than a baffle block rides up and over it rather than passing through it.
+    const BLOCK_FT = 20 * FT_PER_PX_V;
+    function depthAt(x, h) {
+      const base = depthBase(x, h);
+      if (!hasBaffles || x >= WEIR_X) return base;
+      let ride = 0;
+      for (const bx of BAFFLE_X) {
+        const d = Math.abs(x - (bx + 10));
+        if (d < 16) ride = Math.max(ride, (BLOCK_FT + 0.5) * (d < 10 ? 1 : 1 - (d - 10) / 6));
+      }
+      return Math.max(base, ride);
+    }
+    function depthBase(x, h) {
+      if (x < GATE_X) return H_RES;
+      const smooth = (f) => { const t = Math.max(0, Math.min(1, f)); return t * t * (3 - 2 * t); };
+      if (h.state === 'swept' && x >= WEIR_X - 20) {
+        // Fast sheet rides up over the sill and back down, keeping its thickness
+        const up = smooth((x - (WEIR_X - 20)) / 20), down = smooth((x - (WEIR_X + WEIR_W)) / 20);
+        return h.preDepth + h.P * (up - down);
+      }
+      // Over the weir: the pool surface curves down toward critical depth on the crest, thins a
+      // little across it, then the sheet (nappe) falls on a throwing arc y = g x^2 / (2 v^2)
+      const crestIn = h.P + 0.72 * h.hw, crestOut = h.P + 0.6 * h.hw;
+      const below = Math.max(0.8, h.hw * 0.35);
+      if (x >= WEIR_X + WEIR_W) {
+        const vc = h.q / (0.6 * h.hw);
+        const dxFt = (x - WEIR_X - WEIR_W) * FT_PER_PX_H;
+        return Math.max(below, crestOut - G * dxFt * dxFt / (2 * vc * vc));
+      }
+      if (x >= WEIR_X) return crestIn + (crestOut - crestIn) * (x - WEIR_X) / WEIR_W;
+      const DRAW_PX = 60;
+      if (x > WEIR_X - DRAW_PX && h.state !== 'swept') {
+        const upstream = depthBase(WEIR_X - DRAW_PX, h);
+        return upstream + (crestIn - upstream) * smooth((x - (WEIR_X - DRAW_PX)) / DRAW_PX);   // drawdown
+      }
+      const contrPx = 2 * h.a / FT_PER_PX_H;
+      if (h.toeX <= GATE_X) {
+        const jet = x < GATE_X + contrPx ? h.y1 + (h.a - h.y1) * (1 - smooth((x - GATE_X) / contrPx)) : h.y1;
+        const start = Math.max(jet, h.y3);
+        return start + (h.yt - start) * smooth((x - GATE_X) / h.lenPx);
+      }
+      if (x < GATE_X + contrPx) return h.y1 + (h.a - h.y1) * (1 - smooth((x - GATE_X) / contrPx));
+      if (x < h.toeX) {
+        const f = (x - GATE_X) / Math.max(1, h.toeX - GATE_X);
+        return h.y1 + (h.preDepth - h.y1) * f;
+      }
+      const f = Math.min(1, (x - h.toeX) / h.lenPx);
+      const s = f * f * (3 - 2 * f);                                  // smooth rise through the roller
+      return h.preDepth + (h.yt - h.preDepth) * s;
+    }
+
+    // Thickness of the main forward-moving flow (ft). In the reservoir the streamlines converge on
+    // the gate opening; under a roller the main flow is only the lower layer, and it spreads out
+    // more slowly than the surface rises.
+    const APPROACH_PX = 150;
+    const smoothstep = (f) => { const t = Math.max(0, Math.min(1, f)); return t * t * (3 - 2 * t); };
+    function flowDepth(x, h) {
+      if (x < GATE_X - APPROACH_PX) return H_RES;
+      if (x < GATE_X) return H_RES + (h.a - H_RES) * smoothstep((x - (GATE_X - APPROACH_PX)) / APPROACH_PX);
+      const surf = depthAt(x, h);
+      if (h.toeX <= GATE_X) {
+        const contrPx = 2 * h.a / FT_PER_PX_H;
+        const jet = x < GATE_X + contrPx
+          ? h.y1 + (h.a - h.y1) * (1 - smoothstep((x - GATE_X) / contrPx))
+          : h.y1 + (h.yt - h.y1) * Math.pow(smoothstep((x - GATE_X) / h.lenPx), 2.2);
+        return Math.min(surf, jet);
+      }
+      if (h.state !== 'swept' && x > h.toeX && x < h.toeX + h.lenPx) {
+        const f = (x - h.toeX) / h.lenPx;
+        return Math.min(surf, h.preDepth + (h.yt - h.preDepth) * Math.pow(smoothstep(f), 2.2));
+      }
+      return surf;
+    }
+    function rollerSpan(h) {
+      if (h.state === 'swept') return null;
+      const x0 = Math.max(GATE_X + 2, h.toeX);
+      const len = Math.min(h.lenPx * 0.8, WEIR_X - 70 - x0);   // the roller stays inside the basin
+      return len > 20 ? { x0, len } : null;
+    }
+    // Baffle blocks lift the flow passing over them
+    function bumpPx(x) {
+      if (!hasBaffles) return 0;
+      let b = 0;
+      for (const bx of BAFFLE_X) {
+        const c = bx + 10, d = Math.abs(x - c);
+        if (d < 18) b = Math.max(b, 22 * (d < 10 ? 1 : 1 - (d - 10) / 8));
+      }
+      return b;
+    }
+
+    // ==========================================
+    // HUD AND CONTROLS
+    // ==========================================
+    function updateHUD() {
+      const h = hydraulics();
+      document.getElementById('hudFr1').textContent = `${h.fr1.toFixed(2)} (${h.fr1 > 1 ? 'Supercritical' : 'Subcritical'})`;
+      document.getElementById('hudLoss').textContent = `${Math.round(h.dE / h.e1 * 100)}% Dissipated`;
+      const reg = document.getElementById('hudRegime');
+      if (h.state === 'swept') {
+        reg.textContent = 'SWEPT OUT OF BASIN';
+        reg.style.color = 'var(--error)';
+      } else if (h.state === 'submerged') {
+        reg.textContent = `${h.fr2.toFixed(2)} (Submerged Jump)`;
+        reg.style.color = 'var(--chart-3)';
+      } else {
+        reg.textContent = `${h.fr2.toFixed(2)} (Subcritical)`;
+        reg.style.color = 'var(--success)';
+      }
+    }
+
+    const gateLabel = () => `${(gateOpening * FT_PER_PX_V).toFixed(1)} ft opening`;
+    const weirLabel = () => `${(weirHeight * FT_PER_PX_V).toFixed(1)} ft sill`;
+
+    document.getElementById('gateSlider').addEventListener('input', (e) => {
+      gateOpening = parseInt(e.target.value);
+      document.getElementById('gateVal').textContent = gateLabel();
+      updateHUD();
+    });
+    document.getElementById('weirSlider').addEventListener('input', (e) => {
+      weirHeight = parseInt(e.target.value);
+      document.getElementById('weirVal').textContent = weirLabel();
+      updateHUD();
+    });
+    const baffleBtn = document.getElementById('baffleBtn');
+    baffleBtn.addEventListener('click', () => {
+      hasBaffles = !hasBaffles;
+      baffleBtn.textContent = hasBaffles ? "Baffles: Installed" : "Baffles: Removed";
+      updateHUD();
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      gateOpening = 35;
+      weirHeight = 45;
+      hasBaffles = true;
+      document.getElementById('gateSlider').value = 35;
+      document.getElementById('weirSlider').value = 45;
+      document.getElementById('gateVal').textContent = gateLabel();
+      document.getElementById('weirVal').textContent = weirLabel();
+      baffleBtn.textContent = "Baffles: Installed";
+      updateHUD();
+    });
+
+    // ==========================================
+    // PARTICLES
+    // ==========================================
+    // Each tracer keeps its lane s (share of the flow below it), so lanes squeeze together
+    // where the flow is thin and fast and spread where it is deep and slow: v = q / depth.
+    const tracers = [];
+    function spawnTracer(p, anywhere) {
+      p.x = anywhere ? Math.random() * V_WIDTH : Math.random() * (GATE_X - 30);
+      p.s = 0.04 + Math.random() * 0.92;
+      p.size = 2.5 + Math.random() * 2;
+      p.y = CHANNEL_BED_Y;
+    }
+    for (let i = 0; i < 150; i++) { const p = {}; spawnTracer(p, true); tracers.push(p); }
+    // Roller: the surface eddy on top of the jump. Surface water tumbles back toward the toe,
+    // plunges down there, and is carried forward again along the main flow.
+    const roller = [];
+    for (let i = 0; i < 55; i++) roller.push({ phi: Math.random() * Math.PI * 2, r: 0.35 + Math.random() * 0.6, size: 3 + Math.random() * 3.5 });
+
+    let frame = 0, lastTime = null;
+    function loop() {
+      frame++;
+      const now = performance.now();
+      const dt = lastTime === null ? 0 : Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const h = hydraulics();
+      const VIS = 0.35;   // drawing speed-up: px/s per (ft/s / FT_PER_PX_H)
+
+      for (const p of tracers) {
+        const v = Math.min(h.q / flowDepth(p.x, h), 60);
+        p.x += v / FT_PER_PX_H * VIS * dt;
+        if (p.x > V_WIDTH + 10) spawnTracer(p, false);   // recycle before placing, so it never flashes
+        const d = flowDepth(p.x, h);
+        const bottom = CHANNEL_BED_Y - Math.min(bumpPx(p.x), d / FT_PER_PX_V * 0.8);
+        const top = CHANNEL_BED_Y - d / FT_PER_PX_V;
+        p.y = bottom - p.s * (bottom - top);
+      }
+
+      const span = rollerSpan(h);
+      if (span) {
+        const vJetPx = h.v1 / FT_PER_PX_H * VIS;
+        const omega = vJetPx * 0.35 / (span.len / 2);          // rad/s
+        for (const b of roller) b.phi += omega * dt;
+      }
+
+      if (frame % 8 === 0) updateHUD();
+      render(h);
+      requestAnimationFrame(loop);
+    }
+
+    // ==========================================
+    // RENDERING
+    // ==========================================
+    function render(h) {
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // Channel floor
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(0, CHANNEL_BED_Y, V_WIDTH, V_HEIGHT - CHANNEL_BED_Y);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, CHANNEL_BED_Y);
+      ctx.lineTo(V_WIDTH, CHANNEL_BED_Y);
+      ctx.stroke();
+
+      // Reservoir behind the gate
+      const resGrad = ctx.createLinearGradient(0, HEADWATER_Y, 0, CHANNEL_BED_Y);
+      resGrad.addColorStop(0, '#38bdf8');
+      resGrad.addColorStop(1, '#0284c7');
+      ctx.fillStyle = resGrad;
+      ctx.fillRect(0, HEADWATER_Y, GATE_X, CHANNEL_BED_Y - HEADWATER_Y);
+
+      // Water from the gate to the right edge
+      ctx.beginPath();
+      ctx.moveTo(GATE_X, CHANNEL_BED_Y);
+      for (let x = GATE_X; x <= V_WIDTH; x += 2) ctx.lineTo(x, yOfDepth(depthAt(x, h)));
+      ctx.lineTo(V_WIDTH, CHANNEL_BED_Y);
+      ctx.closePath();
+      const waterGrad = ctx.createLinearGradient(0, yOfDepth(h.yt), 0, CHANNEL_BED_Y);
+      waterGrad.addColorStop(0, 'rgba(56, 189, 248, 0.75)');
+      waterGrad.addColorStop(1, 'rgba(2, 132, 199, 0.9)');
+      ctx.fillStyle = waterGrad;
+      ctx.fill();
+      ctx.beginPath();
+      for (let x = GATE_X; x <= V_WIDTH; x += 2) (x === GATE_X ? ctx.moveTo(x, yOfDepth(depthAt(x, h))) : ctx.lineTo(x, yOfDepth(depthAt(x, h))));
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // The fast jet leaving the gate opening (the main flow under any roller): darker band with
+      // streaks racing through it; the roller above it is lighter, frothy water
+      {
+        const span = rollerSpan(h);
+        const xEnd = span ? span.x0 + h.lenPx : Math.min(h.toeX, WEIR_X);
+        const jetTop = (x) => yOfDepth(flowDepth(x, h));
+        if (span) {
+          ctx.beginPath();
+          for (let x = span.x0; x <= xEnd; x += 3) ctx.lineTo(x, yOfDepth(depthAt(x, h)));
+          for (let x = xEnd; x >= span.x0; x -= 3) ctx.lineTo(x, jetTop(x));
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.fill();
+        }
+        const fade = ctx.createLinearGradient(GATE_X, 0, xEnd, 0);
+        fade.addColorStop(0, 'rgba(3, 105, 161, 0.75)');
+        fade.addColorStop(0.7, 'rgba(3, 105, 161, 0.45)');
+        fade.addColorStop(1, 'rgba(3, 105, 161, 0)');
+        ctx.beginPath();
+        ctx.moveTo(GATE_X, CHANNEL_BED_Y);
+        for (let x = GATE_X; x <= xEnd; x += 3) ctx.lineTo(x, jetTop(x));
+        ctx.lineTo(xEnd, CHANNEL_BED_Y);
+        ctx.closePath();
+        ctx.fillStyle = fade;
+        ctx.fill();
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([14, 18]);
+        ctx.lineDashOffset = -performance.now() / 1000 * (h.v1 / FT_PER_PX_H * 0.35);
+        for (const lane of [0.3, 0.65]) {
+          ctx.beginPath();
+          for (let x = GATE_X; x <= xEnd; x += 3) {
+            const y = CHANNEL_BED_Y - lane * (CHANNEL_BED_Y - jetTop(x));
+            x === GATE_X ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Baffle blocks, fixed in the stilling basin
+      if (hasBaffles) {
+        ctx.fillStyle = '#1e293b';
+        for (const bx of BAFFLE_X) ctx.fillRect(bx, CHANNEL_BED_Y - 20, 20, 20);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText("BAFFLE", BAFFLE_X[0] - 2, CHANNEL_BED_Y + 16);
+      }
+
+      // Tailwater weir (end sill)
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(WEIR_X, CHANNEL_BED_Y - weirHeight, WEIR_W, weirHeight);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText("TAILWATER WEIR", WEIR_X - 18, CHANNEL_BED_Y + 18);
+
+      // Roller foam, circulating (top moves back toward the toe)
+      const span = rollerSpan(h);
+      if (span) {
+        for (const b of roller) {
+          const x = span.x0 + span.len / 2 + (span.len / 2) * b.r * Math.cos(b.phi);
+          const top = depthAt(x, h), bot = flowDepth(x, h);
+          if (top - bot < 0.4) continue;
+          const hFt = bot + (top - bot) * (0.5 + 0.42 * b.r * Math.sin(b.phi));
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+          ctx.beginPath();
+          ctx.arc(x, yOfDepth(hFt), b.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Tracers along their flow lanes
+      ctx.fillStyle = '#ffffff';
+      for (const p of tracers) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Sluice gate and hoist stem
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(GATE_X - 10, 80, 20, CHANNEL_BED_Y - gateOpening - 80);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(GATE_X, 20);
+      ctx.lineTo(GATE_X, 80);
+      ctx.stroke();
+
+      // Depth call-outs
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fca5a5';
+      ctx.fillText(`y₁ = ${h.y1.toFixed(1)} ft (Fast & Shallow)`, GATE_X + 20, CHANNEL_BED_Y + 36);
+      ctx.fillStyle = '#16a34a';
+      const labX = Math.min(WEIR_X - 200, (h.state === 'submerged' ? GATE_X : h.toeX) + h.lenPx + 10);
+      if (h.state !== 'swept') ctx.fillText(`y₂ = ${h.yt.toFixed(1)} ft (Deep & Tranquil)`, labX, yOfDepth(h.yt) - 14);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("BÉLANGER EQUATION:  y₂/y₁ = 0.5 · [√(1 + 8 Fr₁²) - 1]   ➔   Energy Loss ΔE Dissipated as Friction", 500, 50);
+
+      ctx.restore();
+    }
+
+    document.getElementById('gateVal').textContent = gateLabel();
+    document.getElementById('weirVal').textContent = weirLabel();
+    updateHUD();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

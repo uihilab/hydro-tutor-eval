@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Reservoir Rule Curve: Flood Operations & Storage Allocation</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 200px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--surface-dim);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover { background: #e2e8f0; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The Reservoir Rule Curve: Flood Operations & Storage Allocation</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Reservoir Storage Pool</span>
+        <span class="hud-value" id="hudStorage" style="color: var(--chart-1);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Total Outflow (Controlled + Spill)</span>
+        <span class="hud-value" id="hudOutflow" style="color: var(--on-surface);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Downstream River Levee Status</span>
+        <span class="hud-value" id="hudStatus" style="color: var(--success);">—</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Seasonal Rule Curve Target</span>
+          <span id="targetVal">—</span>
+        </div>
+        <input type="range" id="targetSlider" min="260" max="380" value="320">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Sluice Gate Opening</span>
+          <span id="gateVal">—</span>
+        </div>
+        <input type="range" id="gateSlider" min="0" max="100" value="35">
+      </div>
+
+      <div class="button-group">
+        <button id="stormBtn" class="primary">Trigger Inflow Surge</button>
+        <button id="resetBtn">Reset Reservoir</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ==========================================
+    // RESERVOIR (real units: ft, acres, acre-ft, cfs, hours)
+    // ==========================================
+    const DAM_X = 350;
+    const DAM_WIDTH = 55;
+    const DAM_CREST_Y = 130;
+    const SPILLWAY_CREST_Y = 175;
+    const BASIN_BED_Y = 510;
+    const FT_PER_PX = 0.25;                 // 84 ft from the bed to the spillway crest
+    const LAKE_AREA_AC = 160;               // surface area (steep-walled valley)
+    const AF_PER_CFS_H = 1 / 12.1;          // 1 cfs for 1 hour = 0.0826 acre-ft
+
+    const G = 32.2;
+    const GATE_AREA_FT2 = 120, GATE_CD = 0.6, GATE_CENTER_FT = 5; // 10 x 12 ft sluice at the base
+    const SPILL_C = 3.8, SPILL_LEN_FT = 150;                     // ogee spillway crest
+    const DAM_TOP_FT = (BASIN_BED_Y - DAM_CREST_Y) * FT_PER_PX;
+    const SPILL_FT = (BASIN_BED_Y - SPILLWAY_CREST_Y) * FT_PER_PX;
+    const RIVER_CAPACITY_CFS = 2800;        // the river below the dam overflows its banks above this
+
+    const BASE_INFLOW = 400;
+    const FLOOD_PEAK = 4600, FLOOD_TP_H = 10; // flood arriving from upstream
+
+    let depthFt = 0;       // water depth at the dam
+    let targetFt = 0;      // rule-curve target level
+    let gatePercent = 0;
+    let simH = 0;
+    const floods = [];
+    let event = null;
+
+    const yOfDepth = (d) => BASIN_BED_Y - d / FT_PER_PX;
+    const depthOfY = (y) => (BASIN_BED_Y - y) * FT_PER_PX;
+
+    const gateQ = (d, pct) => {
+      const h = d - GATE_CENTER_FT;
+      return h > 0 ? GATE_CD * GATE_AREA_FT2 * (pct / 100) * Math.sqrt(2 * G * h) : 0;
+    };
+    const spillQ = (d) => (d > SPILL_FT ? SPILL_C * SPILL_LEN_FT * Math.pow(d - SPILL_FT, 1.5) : 0);
+    const outflowAt = (d) => gateQ(d, gatePercent) + spillQ(d);
+
+    function inflowAt(t) {
+      let q = BASE_INFLOW;
+      for (const f of floods) {
+        const x = (t - f.t0) / FLOOD_TP_H;
+        if (x > 0) q += FLOOD_PEAK * x * x * Math.exp(2 * (1 - x)); // fast rise, slow recession
+      }
+      return q;
+    }
+
+    // Gate opening that exactly passes the normal inflow at the current level,
+    // so the lake holds steady at its target until something changes
+    function balancingGate(d) {
+      const full = gateQ(d, 100);
+      return full > 0 ? Math.min(100, Math.round(BASE_INFLOW / full * 100 * 10) / 10) : 100;
+    }
+
+    // ==========================================
+    // HUD AND CONTROLS
+    // ==========================================
+    let qIn = BASE_INFLOW, qOut = BASE_INFLOW;
+
+    function updateHUD() {
+      const pct = Math.round(depthFt / SPILL_FT * 100);
+      document.getElementById('hudStorage').textContent = pct > 100 ? 'FULL · SPILLING' : `${pct}% Capacity`;
+      document.getElementById('hudOutflow').textContent = `${Math.round(qOut).toLocaleString()} cfs`;
+      const statusHUD = document.getElementById('hudStatus');
+      if (depthFt > DAM_TOP_FT) {
+        statusHUD.textContent = "DAM OVERTOPPING";
+        statusHUD.style.color = "var(--error)";
+      } else if (qOut > RIVER_CAPACITY_CFS) {
+        statusHUD.textContent = "TOWN FLOODING";
+        statusHUD.style.color = "var(--error)";
+      } else if (qOut > RIVER_CAPACITY_CFS * 0.75) {
+        statusHUD.textContent = "RIVER NEAR BANK TOP";
+        statusHUD.style.color = "var(--chart-3)";
+      } else {
+        statusHUD.textContent = "RIVER SAFE";
+        statusHUD.style.color = "var(--success)";
+      }
+    }
+
+    function setGate(pct) {
+      gatePercent = pct;
+      document.getElementById('gateSlider').value = Math.round(pct);
+      document.getElementById('gateVal').textContent = `${Math.round(pct)}% open`;
+    }
+    function targetLabel() {
+      const pct = Math.round(targetFt / SPILL_FT * 100);
+      const tag = pct >= 75 ? 'more water stored' : pct <= 50 ? 'more flood room' : 'balanced';
+      return `${pct}% full (${tag})`;
+    }
+    function settleAtTarget() {
+      floods.length = 0;
+      event = null;
+      depthFt = targetFt;
+      setGate(balancingGate(depthFt));
+      qIn = BASE_INFLOW;
+      qOut = outflowAt(depthFt);
+      inflowDots.length = 0;
+      updateHUD();
+    }
+
+    document.getElementById('targetSlider').addEventListener('input', (e) => {
+      targetFt = depthOfY(parseInt(e.target.value));
+      document.getElementById('targetVal').textContent = targetLabel();
+      settleAtTarget();
+    });
+    // Start recording as soon as the operator touches the gate, not only when a flood arrives
+    function startRecording() {
+      if (!event || simH - event.t0 > PLOT_H) {
+        event = { t0: simH, series: [[0, qIn, qOut]], lastT: 0, peakOut: qOut, peakIn: qIn };
+      }
+    }
+    document.getElementById('gateSlider').addEventListener('input', (e) => {
+      setGate(parseInt(e.target.value));
+      startRecording();
+    });
+    document.getElementById('stormBtn').addEventListener('click', () => {
+      floods.push({ t0: simH });
+      startRecording();
+    });
+    document.getElementById('resetBtn').addEventListener('click', settleAtTarget);
+
+    // ==========================================
+    // MAIN LOOP (fixed time step: dS/dt = I - O)
+    // ==========================================
+    const SIM_H_PER_SEC = 3;
+    const STEP_MS = 1000 / 60;
+    const DT_H = SIM_H_PER_SEC / 60;
+    const SUBSTEPS = 4;
+    const PLOT_H = 120;
+
+    const inflowDots = []; // white dots in the lake: x and depth below the surface
+    // Faint currents in the lake drifting toward the dam; near the dam they sink toward the gate
+    const lakeDots = [];
+    for (let i = 0; i < 26; i++) lakeDots.push({ x: Math.random() * DAM_X, f: Math.random() });
+    const riverDots = []; // white dots carried downstream by the river
+    for (let i = 0; i < 26; i++) riverDots.push({ x: DAM_X + DAM_WIDTH + Math.random() * 90, f: Math.random(), dir: Math.random() < 0.5 ? 1 : -1 });
+
+    let frame = 0, lastTime = null, backlog = 0;
+    function loop() {
+      const now = performance.now();
+      if (lastTime !== null) backlog += Math.min(now - lastTime, 100);
+      lastTime = now;
+      while (backlog >= STEP_MS) { backlog -= STEP_MS; stepSim(); }
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    function stepSim() {
+      frame++;
+      const h = DT_H / SUBSTEPS;
+      for (let n = 0; n < SUBSTEPS; n++) {
+        const dV = (inflowAt(simH) - outflowAt(depthFt)) * h * AF_PER_CFS_H; // acre-ft
+        depthFt = Math.max(0, depthFt + dV / LAKE_AREA_AC);
+        simH += h;
+      }
+      qIn = inflowAt(simH);
+      qOut = outflowAt(depthFt);
+
+      if (event) {
+        const t = simH - event.t0;
+        if (t <= PLOT_H && t - event.lastT >= 0.5) { event.series.push([t, qIn, qOut]); event.lastT = t; }
+        event.peakOut = Math.max(event.peakOut, qOut);
+        event.peakIn = Math.max(event.peakIn, qIn);
+      }
+
+      if (Math.random() < (qIn - BASE_INFLOW) / 2500) {
+        inflowDots.push({ x: 0, below: 4 + Math.random() * 40, v: 2 + Math.random() });
+      }
+      for (let i = inflowDots.length - 1; i >= 0; i--) {
+        inflowDots[i].x += inflowDots[i].v;
+        if (inflowDots[i].x > DAM_X - 10) inflowDots.splice(i, 1);
+      }
+      const gateFlow = gateQ(depthFt, gatePercent);
+      for (const p of lakeDots) {
+        p.x += 0.05 + gateFlow / 3000;
+        if (p.x > DAM_X - 70) p.f += (1 - p.f) * 0.02 * (0.2 + gateFlow / 800); // pulled down toward the gate
+        if (p.x > DAM_X - 4) { p.x = 0; p.f = Math.random(); }
+      }
+      // The pool below the dam churns in a loop: water runs along the bottom, hits the
+      // far bank and rolls back along the top. When the town floods, the top layer spills over the bank.
+      const sY = riverSurfaceY(), riverX0s = DAM_X + DAM_WIDTH;
+      const speed = 0.3 + qOut / 1100;
+      for (const p of riverDots) {
+        const y = sY + 3 + (RIVER_BED_Y - sY - 6) * p.f;
+        if (p.dir > 0) {
+          p.x += speed;
+          if (sY < BANK_Y && y < BANK_Y) {
+            if (p.x > 650) { p.x = riverX0s; p.f = 0.5 + Math.random() * 0.5; }
+          } else if (p.x >= riverRightX(y) - 4) {
+            p.dir = -1; p.f = Math.random() * 0.4;           // turn back along the top
+          }
+        } else {
+          p.x -= speed * 0.6;
+          if (p.x <= riverX0s + 4) { p.dir = 1; p.f = 0.5 + Math.random() * 0.5; } // dive back down
+        }
+      }
+
+      if (frame % 8 === 0) updateHUD();
+    }
+
+    // River below the dam (side view: it flows right along the valley floor).
+    // Its stage rises with the release; the riverbank with the town sits behind it.
+    const RIVER_BED_Y = BASIN_BED_Y + 30;
+    const BANK_Y = RIVER_BED_Y - 28;
+    // Above bank-full the water spreads over the floodplain and rises more and more slowly as it spreads
+    const riverStagePx = (q) => q <= RIVER_CAPACITY_CFS
+      ? (RIVER_BED_Y - BANK_Y) * Math.pow(q / RIVER_CAPACITY_CFS, 0.6)
+      : (RIVER_BED_Y - BANK_Y) + Math.min(70, 12 * Math.sqrt((q - RIVER_CAPACITY_CFS) / 300));
+    const riverSurfaceY = () => RIVER_BED_Y - riverStagePx(qOut);
+    // Valley floor below the dam: river channel, then the ground steps up to the town's terrace
+    const CHANNEL_END_X = 520, TERRACE_X = 540;
+    const riverRightX = (y) => y >= BANK_Y
+      ? CHANNEL_END_X + (RIVER_BED_Y - y) / (RIVER_BED_Y - BANK_Y) * (TERRACE_X - CHANNEL_END_X)
+      : 650;
+
+    // ==========================================
+    // RENDERING
+    // ==========================================
+    function render() {
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(650, 0);
+      ctx.lineTo(650, V_HEIGHT);
+      ctx.stroke();
+
+      // ---------- LEFT PANE ----------
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, 649, V_HEIGHT);
+      ctx.clip();
+
+      const targetY = yOfDepth(targetFt);
+      const waterY = yOfDepth(depthFt);
+
+      // Ground under the lake, and the valley floor below the dam with a river channel
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(0, BASIN_BED_Y, DAM_X + DAM_WIDTH, V_HEIGHT - BASIN_BED_Y);
+      ctx.beginPath();
+      ctx.moveTo(DAM_X + DAM_WIDTH, RIVER_BED_Y);
+      ctx.lineTo(CHANNEL_END_X, RIVER_BED_Y);
+      ctx.lineTo(TERRACE_X, BANK_Y);
+      ctx.lineTo(650, BANK_Y);
+      ctx.lineTo(650, V_HEIGHT);
+      ctx.lineTo(DAM_X + DAM_WIDTH, V_HEIGHT);
+      ctx.closePath();
+      ctx.fill();
+
+      // Storage zones
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.12)';
+      ctx.fillRect(0, targetY, DAM_X, BASIN_BED_Y - targetY);
+      ctx.fillStyle = 'rgba(217, 119, 6, 0.12)';
+      ctx.fillRect(0, SPILLWAY_CREST_Y, DAM_X, targetY - SPILLWAY_CREST_Y);
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+      ctx.fillRect(0, DAM_CREST_Y, DAM_X, SPILLWAY_CREST_Y - DAM_CREST_Y);
+
+      // Lake
+      const waterGrad = ctx.createLinearGradient(0, waterY, 0, BASIN_BED_Y);
+      waterGrad.addColorStop(0, '#38bdf8');
+      waterGrad.addColorStop(1, '#0284c7');
+      const anim = performance.now() / 1000;
+      const waveY = (x) => waterY + 1.6 * Math.sin(x / 22 + anim * 1.6) + 0.8 * Math.sin(x / 9 - anim * 2.3);
+      ctx.fillStyle = waterGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, BASIN_BED_Y);
+      for (let x = 0; x <= DAM_X; x += 4) ctx.lineTo(x, waveY(x));
+      ctx.lineTo(DAM_X, BASIN_BED_Y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let x = 0; x <= DAM_X; x += 4) (x ? ctx.lineTo(x, waveY(x)) : ctx.moveTo(x, waveY(x)));
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      for (const p of lakeDots) {
+        const y = waterY + 8 + (BASIN_BED_Y - 20 - waterY - 8) * p.f;
+        if (y < waterY + 6) continue;
+        ctx.beginPath();
+        ctx.arc(p.x, y, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Flood water arriving (dots ride just under the lake surface)
+      ctx.fillStyle = '#ffffff';
+      for (const p of inflowDots) {
+        const y = waterY + p.below;
+        if (y > BASIN_BED_Y - 3) continue;
+        ctx.beginPath();
+        ctx.arc(p.x, y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Rule-curve target and spillway crest lines
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, targetY);
+      ctx.lineTo(DAM_X, targetY);
+      ctx.stroke();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, SPILLWAY_CREST_Y);
+      ctx.lineTo(DAM_X, SPILLWAY_CREST_Y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#d97706';
+      ctx.fillText("RULE CURVE TARGET", 15, targetY - 6);
+      ctx.fillStyle = '#ef4444';
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.fillText("SPILLWAY CREST", 15, SPILLWAY_CREST_Y - 5);
+
+      // Dam: the full-height section (behind) and the lower spillway section in front,
+      // whose rounded (ogee) crest the lake overflows
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(DAM_X, DAM_CREST_Y);
+      ctx.lineTo(DAM_X + 18, DAM_CREST_Y);
+      ctx.lineTo(DAM_X + DAM_WIDTH, BASIN_BED_Y);
+      ctx.lineTo(DAM_X, BASIN_BED_Y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(DAM_X - 4, DAM_CREST_Y - 6, 26, 6);
+
+      const CREST_X = DAM_X + 10;
+      const ogee = (s) => { // downstream face of the spillway, s = 0 at the crest, 1 at the toe
+        const x0 = CREST_X, y0 = SPILLWAY_CREST_Y, x1 = DAM_X + 26, y1 = BASIN_BED_Y - 90, x2 = DAM_X + DAM_WIDTH, y2 = BASIN_BED_Y;
+        const u = 1 - s;
+        return [u * u * x0 + 2 * u * s * x1 + s * s * x2, u * u * y0 + 2 * u * s * y1 + s * s * y2];
+      };
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.moveTo(DAM_X, BASIN_BED_Y);
+      ctx.lineTo(DAM_X, SPILLWAY_CREST_Y + 7);
+      ctx.quadraticCurveTo(DAM_X, SPILLWAY_CREST_Y, CREST_X, SPILLWAY_CREST_Y);
+      for (let s = 0.05; s <= 1.0001; s += 0.05) ctx.lineTo(...ogee(s));
+      ctx.closePath();
+      ctx.fill();
+
+      // Overflow: the lake surface curves down over the crest, then a sheet that thins
+      // as it speeds up clings to the face down to the toe
+      const sq = spillQ(depthFt);
+      if (sq > 1) {
+        const headPx = (depthFt - SPILL_FT) / FT_PER_PX;
+        const thick = (s) => Math.max(2.5, headPx * (0.66 - 0.45 * Math.sqrt(s)));
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.92)';
+        ctx.beginPath();
+        ctx.moveTo(DAM_X - 1, SPILLWAY_CREST_Y + 7);
+        ctx.lineTo(DAM_X - 1, waterY);
+        ctx.quadraticCurveTo(DAM_X + 4, waterY, CREST_X, SPILLWAY_CREST_Y - thick(0));
+        for (let s = 0.05; s <= 1.0001; s += 0.05) {
+          const [x, y] = ogee(s);
+          ctx.lineTo(x + thick(s), y - thick(s) * 0.3);
+        }
+        for (let s = 1; s >= -0.0001; s -= 0.05) ctx.lineTo(...ogee(Math.max(0, s)));
+        ctx.quadraticCurveTo(DAM_X, SPILLWAY_CREST_Y, DAM_X - 1, SPILLWAY_CREST_Y + 7);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Sluice gate: a tunnel through the base of the dam, closed by a plate
+      // that slides up as the gate opens
+      const CONDUIT_TOP = BASIN_BED_Y - 34, CONDUIT_H = 30, CONDUIT_BOT = CONDUIT_TOP + CONDUIT_H;
+      const open = gatePercent / 100;
+      const openPx = CONDUIT_H * open;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(DAM_X, CONDUIT_TOP, DAM_WIDTH, CONDUIT_H);
+      const gq = gateQ(depthFt, gatePercent);
+      if (gq > 1) {
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(DAM_X, CONDUIT_BOT - openPx, DAM_WIDTH, openPx);
+      }
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(DAM_X + 2, CONDUIT_TOP - 16 - openPx, 9, CONDUIT_H + 16 - openPx + 0.5);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(DAM_X + 2, CONDUIT_TOP - 16 - openPx, 9, CONDUIT_H + 16 - openPx + 0.5);
+
+      // The town, on the raised ground beside the river
+      const riverX0 = DAM_X + DAM_WIDTH;
+      const rY = riverSurfaceY();
+      ctx.fillStyle = '#b45309';
+      for (const hx of [560, 594, 626]) {
+        ctx.fillRect(hx, BANK_Y - 22, 22, 22);
+        ctx.beginPath();
+        ctx.moveTo(hx - 3, BANK_Y - 22); ctx.lineTo(hx + 11, BANK_Y - 34); ctx.lineTo(hx + 25, BANK_Y - 22);
+        ctx.closePath(); ctx.fill();
+      }
+
+      // Jet from the gate: thickness = gate opening, speed from the lake's depth (v = sqrt(2 g h))
+      const jetCY = CONDUIT_BOT - openPx / 2;
+      const jetW = Math.max(2, openPx);
+      const jetV = Math.sqrt(2 * G * Math.max(0, depthFt - GATE_CENTER_FT)); // ft/s
+      const jetOn = gq > 1 && rY > jetCY;
+      const jetPoints = (yStop) => {
+        const vpx = jetV * 0.5, gpx = 30, pts = [[riverX0, jetCY]];
+        for (let t = 0.04; t < 10; t += 0.04) {
+          const x = riverX0 + vpx * t, y = jetCY + 0.5 * gpx * t * t;
+          if (y >= BANK_Y && x >= riverRightX(Math.min(y, RIVER_BED_Y)) - 2) break; // reached the bank
+          pts.push([x, y]);
+          if (y >= yStop) break;
+        }
+        return pts;
+      };
+      const jetPath = (yStop) => {
+        const pts = jetPoints(yStop);
+        ctx.beginPath();
+        pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        return pts[pts.length - 1];
+      };
+      let splashAt = null;
+      if (jetOn) {
+        // Above the water only: the path runs past the surface and is clipped at it,
+        // so the jet never ends in a cut edge
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(riverX0, 0, 650 - riverX0, rY);
+        ctx.clip();
+        ctx.lineCap = 'butt';
+        ctx.strokeStyle = 'rgba(2, 132, 199, 0.85)';
+        ctx.lineWidth = jetW;
+        jetPath(rY + jetW);
+        ctx.stroke();
+        // streaks sliding along the jet, faster when the lake is deeper
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = Math.max(1, jetW * 0.25);
+        ctx.setLineDash([10, 14]);
+        ctx.lineDashOffset = -anim * (40 + jetV * 3);
+        jetPath(rY + jetW);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+        splashAt = jetPoints(rY).slice(-1)[0];
+      }
+
+      // Spillway sheet falling from the dam toe into the river
+      if (sq > 1) {
+        const t = Math.max(2.5, (depthFt - SPILL_FT) / FT_PER_PX * 0.21);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.92)';
+        ctx.fillRect(riverX0, BASIN_BED_Y - 2, t, Math.max(0, rY - BASIN_BED_Y + 2));
+      }
+
+      // The river fills its channel; above bank-full it climbs onto the terrace around the town
+      const riverPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(riverX0, rY);
+        ctx.lineTo(riverRightX(rY), rY);
+        if (rY < BANK_Y) { ctx.lineTo(650, BANK_Y); ctx.lineTo(TERRACE_X, BANK_Y); }
+        ctx.lineTo(CHANNEL_END_X, RIVER_BED_Y);
+        ctx.lineTo(riverX0, RIVER_BED_Y);
+        ctx.closePath();
+      };
+      ctx.fillStyle = rY < BANK_Y ? 'rgba(2, 132, 199, 0.75)' : 'rgba(2, 132, 199, 0.9)';
+      riverPath();
+      ctx.fill();
+      if (jetOn) {
+        // the jet keeps going under the river surface, fading out
+        ctx.save();
+        riverPath();
+        ctx.clip();
+        const all = jetPoints(Math.min(RIVER_BED_Y - 2, rY + 18 + jetW));
+        const under = all.filter(([, y]) => y >= rY - jetW);
+        for (let k = 1; k < under.length; k++) {
+          const f = k / under.length;                       // fades and narrows as it sinks
+          ctx.strokeStyle = `rgba(2, 132, 199, ${0.85 * (1 - f)})`;
+          ctx.lineWidth = jetW * (1 - 0.6 * f);
+          ctx.beginPath();
+          ctx.moveTo(under[k - 1][0], under[k - 1][1]);
+          ctx.lineTo(under[k][0], under[k][1]);
+          ctx.stroke();
+        }
+        ctx.restore();
+        // gentle foam where it hits
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        for (let k = 0; k < 7; k++) {
+          const ph = anim * 3 + k * 1.7;
+          const x = splashAt[0] - jetW / 2 + ((k * 13) % (jetW + 14)) + 2 * Math.sin(ph);
+          const y = rY - 1 + 1.5 * Math.sin(ph * 1.3);
+          ctx.beginPath();
+          ctx.arc(x, y, 1.6 + 0.6 * Math.sin(ph), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      for (const p of (RIVER_BED_Y - rY > 6 ? riverDots : [])) {
+        const y = rY + 3 + (RIVER_BED_Y - rY - 6) * p.f;
+        if (p.x > riverRightX(y) - 2 && !(rY < BANK_Y && y < BANK_Y)) continue;
+        ctx.beginPath();
+        ctx.arc(p.x, y, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // ---------- RIGHT PANE: INFLOW vs RELEASE ----------
+      const plotLeft = 690, plotTop = 110, plotWidth = 250, plotHeight = 440;
+      const peakSeen = event ? Math.max(event.peakIn, event.peakOut) : 0;
+      const yMax = Math.max(5500, Math.ceil(peakSeen * 1.1 / 1000) * 1000);
+      const yStep = yMax > 12000 ? 4000 : yMax > 6000 ? 2000 : 1000;
+      const yOf = (q) => plotTop + plotHeight - (q / yMax) * plotHeight;
+      const xOf = (t) => plotLeft + (t / PLOT_H) * plotWidth;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(plotLeft, plotTop, plotWidth, plotHeight);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(plotLeft, plotTop, plotWidth, plotHeight);
+      for (let q = yStep; q < yMax; q += yStep) {
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(plotLeft, yOf(q));
+        ctx.lineTo(plotLeft + plotWidth, yOf(q));
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${q}`, plotLeft - 6, yOf(q) + 3);
+      }
+      for (let d = 0; d <= PLOT_H / 24; d++) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${d}`, xOf(d * 24), plotTop + plotHeight + 13);
+      }
+
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(plotLeft, yOf(RIVER_CAPACITY_CFS));
+      ctx.lineTo(plotLeft + plotWidth, yOf(RIVER_CAPACITY_CFS));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ef4444';
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText("RIVER CAPACITY (2,800 cfs)", plotLeft + 6, yOf(RIVER_CAPACITY_CFS) - 5);
+
+      if (event && event.series.length > 1) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(plotLeft, plotTop, plotWidth, plotHeight);
+        ctx.clip();
+        const pts = event.series.concat(simH - event.t0 <= PLOT_H ? [[simH - event.t0, qIn, qOut]] : []);
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        pts.forEach(([t, qi], k) => (k ? ctx.lineTo(xOf(t), yOf(qi)) : ctx.moveTo(xOf(t), yOf(qi))));
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        pts.forEach(([t, , qo], k) => (k ? ctx.lineTo(xOf(t), yOf(qo)) : ctx.moveTo(xOf(t), yOf(qo))));
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(plotLeft + 10, plotTop + 14, 12, 3);
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText("Qin (Inflow)", plotLeft + 28, plotTop + 17);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(plotLeft + 10, plotTop + 28, 12, 3);
+      ctx.fillText("Qout (Total Release)", plotLeft + 28, plotTop + 32);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("FLOW (cfs)", plotLeft + plotWidth / 2, plotTop - 15);
+      ctx.fillText("DAYS", plotLeft + plotWidth / 2, plotTop + plotHeight + 30);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText("RULE CURVE STORAGE ALLOCATION:  Conservation Pool (Water Supply) vs. Flood Reserve Pool", 500, 36);
+
+      ctx.restore();
+    }
+
+    // Start at the slider's target, holding steady
+    targetFt = depthOfY(parseInt(document.getElementById('targetSlider').value));
+    document.getElementById('targetVal').textContent = targetLabel();
+    settleAtTarget();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

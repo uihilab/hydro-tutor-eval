@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Irrigation Evaporator: Efficiency & Salinity Trade-Offs</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .tech-switch {
+      display: flex;
+      gap: 6px;
+      background: var(--surface-dim);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--outline);
+    }
+
+    .tech-btn {
+      background: transparent;
+      border: none;
+      color: var(--on-surface-variant);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tech-btn.active {
+      background: #fff;
+      color: var(--on-surface);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .button-group { display: flex; gap: 10px; }
+
+    button.btn {
+      background: var(--surface-dim);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    button.btn:hover { background: #e2e8f0; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border: 1px solid var(--primary);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button.primary:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The Irrigation Evaporator: Efficiency & Salinity Trade-Offs</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Water Reaching Roots</span>
+        <span class="hud-value" id="hudEfficiency" style="color: var(--chart-1);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Lost: Air · Runoff · Drained</span>
+        <span class="hud-value" id="hudEvap" style="color: var(--error);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Crop</span>
+        <span class="hud-value" id="hudCrop" style="color: var(--success);">—</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="tech-switch">
+        <button id="btnFlood" class="tech-btn active">🌊 Flood Furrow</button>
+        <button id="btnPivot" class="tech-btn">🚿 Center-Pivot</button>
+        <button id="btnDrip" class="tech-btn">💧 Subsurface Drip</button>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Sun, Heat & Wind (Evaporative Demand)</span>
+          <span id="petVal">Hot Arid (10 mm/day)</span>
+        </div>
+        <input type="range" id="petSlider" min="2" max="14" value="10">
+      </div>
+
+      <div class="button-group">
+        <button id="irrigateBtn" class="btn primary">Irrigation: On</button>
+        <button id="resetBtn" class="btn">Reset Field</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    const SURFACE_Y = 220;
+    const ROOT_BOTTOM_Y = 390;           // bottom of the root zone (~1 m)
+    const BEDROCK_Y = 560;
+    const DRIP_Y = SURFACE_Y + 95;       // buried drip line (~35 cm)
+    const FIELD_X0 = 50, FIELD_X1 = 950;
+
+    // ==========================================
+    // FIELD WATER & SALT BALANCE (mm of water, days). 1 second on screen = 1 day.
+    // ==========================================
+    const DAYS_PER_SEC = 1;
+    const TAW = 120;                     // mm of water the root zone can hold for the crop
+    const TRIGGER = 0.5 * TAW;           // irrigate when half of it has been used (standard scheduling)
+    const APPLY_MM = 60;                 // gross depth applied per irrigation
+    const EVENT_DAYS = 1.5;
+    const EC_WATER = 1.2;                // dS/m: moderately salty irrigation water, common in dry regions
+    const EC_THRESHOLD = 1.7, EC_SLOPE = 0.12;   // corn: yield falls 12% per dS/m above ECe 1.7 (Maas–Hanson)
+
+    // Where each method's water goes (fractions of the water applied), by evaporative demand PET (mm/day).
+    // Furrow: tailwater runoff and deep drainage at the head end dominate; evaporation is small.
+    // Pivot: spray evaporation and wind drift grow with heat. Subsurface drip: almost everything to roots.
+    function partition(tech, pet) {
+      if (tech === 0) return { air: 0.02 + 0.003 * pet, runoff: 0.15, drain: 0.25 };
+      if (tech === 1) return { air: 0.02 + 0.011 * pet, runoff: 0.02, drain: 0.06 };
+      return { air: 0.004 + 0.001 * pet, runoff: 0, drain: 0.06 };
+    }
+
+    let currentTech = 0;
+    let petDemand = 10;
+    let autoIrrigate = true;
+    let soilMM, saltMass, health, eventLeft, ev, lastEv;
+
+    function resetField() {
+      soilMM = 0.55 * TAW;
+      saltMass = TAW * 2 * EC_WATER;     // start: ECe equal to the irrigation water's salinity
+      health = 90;
+      eventLeft = 0;
+      ev = null;
+      lastEv = null;
+      particles.length = 0;
+      vapour.length = 0;
+    }
+
+    const ecSoil = () => saltMass / Math.max(1, soilMM);            // soil-water salinity, dS/m
+    const ecPaste = () => saltMass / TAW / 2;                        // ECe: salt referred to a fixed (wet) water content, as the lab measures it
+    const waterStress = () => Math.min(1, soilMM / ((1 - 0.5) * TAW)); // FAO-56 Ks: stress below 50% depletion
+    const saltFactor = () => Math.max(0, 1 - EC_SLOPE * Math.max(0, ecPaste() - EC_THRESHOLD));
+
+    function stepField(dt) {
+      // Crop water use (transpiration + soil evaporation) leaves the salt behind
+      soilMM = Math.max(1, soilMM - waterStress() * petDemand * dt);
+
+      if (autoIrrigate && eventLeft <= 0 && soilMM <= TRIGGER) {
+        eventLeft = EVENT_DAYS;
+        ev = { tech: currentTech, applied: 0, air: 0, runoff: 0, drain: 0, stored: 0 };
+      }
+      if (eventLeft > 0) {
+        const d = Math.min(dt, eventLeft);
+        eventLeft -= d;
+        const w = APPLY_MM * d / EVENT_DAYS;
+        const f = partition(ev.tech, petDemand);
+        const air = w * f.air, runoff = w * f.runoff;
+        const infil = w - air - runoff;
+        // Infiltrated water mixes into the root zone carrying its salt; drainage (the planned share
+        // plus anything the full soil cannot hold) leaves at the soil water's salinity: leaching.
+        soilMM += infil;
+        saltMass += infil * EC_WATER;
+        const drain = Math.min(soilMM, w * f.drain + Math.max(0, soilMM - w * f.drain - TAW));
+        saltMass -= drain * ecSoil();
+        soilMM -= drain;
+        ev.applied += w; ev.air += air; ev.runoff += runoff; ev.drain += drain; ev.stored += infil - drain;
+        spawnWater(w, { air: air / w, runoff: runoff / w, drain: drain / w });
+        if (eventLeft <= 0) lastEv = ev;
+      }
+
+      const target = 100 * waterStress() * saltFactor();
+      health += (target - health) * Math.min(1, dt / 3);
+    }
+
+    // ==========================================
+    // WATER PARTICLES: each drop's fate is drawn from the same split as the numbers
+    // ==========================================
+    const particles = [];
+    const vapour = [];
+    const DROPS_PER_MM = 5;
+    let spawnAcc = 0;
+    const PIVOT_NOZZLES = [130, 290, 450, 610, 770, 900];
+    const EMITTERS = [];
+    for (let x = 90; x <= 910; x += 70) EMITTERS.push(x);
+
+    function pickFate(f) {
+      const r = Math.random();
+      if (r < f.air) return 'air';
+      if (r < f.air + f.runoff) return 'runoff';
+      if (r < f.air + f.runoff + f.drain) return 'drain';
+      return 'root';
+    }
+    function spawnWater(mm, f) {
+      spawnAcc += mm * DROPS_PER_MM;
+      while (spawnAcc >= 1) {
+        spawnAcc -= 1;
+        const fate = pickFate(f);
+        const rootY = SURFACE_Y + 25 + Math.random() * (ROOT_BOTTOM_Y - SURFACE_Y - 40);
+        if (currentTech === 0) {
+          // Furrow: water enters at the head ditch and advances down the furrow; more soaks in near the head
+          const tx = FIELD_X0 + (FIELD_X1 - FIELD_X0) * (1 - Math.sqrt(1 - Math.random()));
+          particles.push({ x: 18, y: SURFACE_Y - 3, fate, phase: 'flow', tx: fate === 'runoff' ? 990 : tx, ty: rootY });
+        } else if (currentTech === 1) {
+          const nx = PIVOT_NOZZLES[Math.floor(Math.random() * PIVOT_NOZZLES.length)];
+          particles.push({ x: nx + (Math.random() - 0.5) * 10, y: SURFACE_Y - 100, vx: (Math.random() - 0.5) * 70, fate, phase: 'fall',
+                           popY: SURFACE_Y - 90 + Math.random() * 70, ty: rootY });
+        } else {
+          const ex = EMITTERS[Math.floor(Math.random() * EMITTERS.length)];
+          const ang = Math.random() * Math.PI * 2, rad = 10 + Math.random() * 45;
+          particles.push({ x: ex, y: DRIP_Y, fate, phase: 'soil',
+                           tx: ex + Math.cos(ang) * rad, ty: fate === 'air' ? SURFACE_Y + 2 : fate === 'drain' ? BEDROCK_Y : Math.min(ROOT_BOTTOM_Y - 10, DRIP_Y + Math.sin(ang) * rad * 0.8) });
+        }
+      }
+    }
+    function toVapour(p) { vapour.push({ x: p.x, y: p.y, a: 0.8 }); }
+    function moveToward(p, tx, ty, v, dt) {
+      const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
+      if (d <= v * dt) { p.x = tx; p.y = ty; return true; }
+      p.x += dx / d * v * dt; p.y += dy / d * v * dt;
+      return false;
+    }
+
+    function stepParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        let done = false;
+        if (p.phase === 'flow') {                          // running along the furrow surface
+          if (moveToward(p, p.tx, SURFACE_Y - 3, 260, dt)) {
+            if (p.fate === 'runoff') done = true;          // off the field into the tailwater ditch
+            else if (p.fate === 'air') { toVapour(p); done = true; }
+            else { p.phase = 'soil'; p.tx = p.x + (Math.random() - 0.5) * 20; p.ty = p.fate === 'drain' ? BEDROCK_Y : p.ty; }
+          }
+        } else if (p.phase === 'fall') {                   // sprinkler spray
+          p.x += (p.fate === 'air' ? p.vx + 50 : p.vx * 0.3) * dt;
+          p.y += 230 * dt;
+          if (p.fate === 'air' && p.y >= p.popY) { toVapour(p); done = true; }
+          else if (p.y >= SURFACE_Y - 2) {
+            if (p.fate === 'runoff') { p.phase = 'flow'; p.tx = 990; }
+            else { p.phase = 'soil'; p.tx = p.x; p.ty = p.fate === 'drain' ? BEDROCK_Y : p.ty; }
+          }
+        } else if (p.phase === 'soil') {                   // moving through the soil
+          if (moveToward(p, p.tx, p.ty, p.fate === 'drain' ? 60 : 45, dt)) {
+            if (p.fate === 'air') { toVapour(p); done = true; }
+            else if (p.fate === 'drain') done = true;       // gone below the roots
+            else { p.phase = 'held'; p.life = 1; }
+          }
+        } else if (p.phase === 'held') {                   // stored in the root zone, drawn up by the crop
+          p.life -= dt * 0.5;
+          if (p.life <= 0) done = true;
+        }
+        if (done) particles.splice(i, 1);
+      }
+      for (let i = vapour.length - 1; i >= 0; i--) {
+        const v = vapour[i];
+        v.y -= 45 * dt; v.x += 25 * dt; v.a -= 0.7 * dt;
+        if (v.a <= 0) vapour.splice(i, 1);
+      }
+    }
+
+    // ==========================================
+    // HUD & CONTROLS
+    // ==========================================
+    function updateHUD() {
+      const e = ev && (eventLeft > 0 || ev === lastEv) ? ev : null;
+      let air, runoff, drain, roots;
+      if (e && e.applied > 0) {
+        air = e.air / e.applied; runoff = e.runoff / e.applied; drain = e.drain / e.applied; roots = e.stored / e.applied;
+      } else {
+        const f = partition(currentTech, petDemand);
+        air = f.air; runoff = f.runoff; drain = f.drain; roots = 1 - air - runoff - drain;
+      }
+      const pc = (x) => `${Math.round(x * 100)}%`;
+      document.getElementById('hudEfficiency').textContent = pc(roots);
+      document.getElementById('hudEvap').textContent = `${pc(air)} · ${pc(runoff)} · ${pc(drain)}`;
+
+      const cropHUD = document.getElementById('hudCrop');
+      if (saltFactor() < 0.9 && saltFactor() <= waterStress()) { cropHUD.textContent = `SALT-STRESSED (${Math.round(health)}%)`; cropHUD.style.color = "var(--error)"; }
+      else if (waterStress() < 0.9) { cropHUD.textContent = `THIRSTY (${Math.round(health)}%)`; cropHUD.style.color = "var(--chart-3)"; }
+      else { cropHUD.textContent = `HEALTHY (${Math.round(health)}%)`; cropHUD.style.color = "var(--success)"; }
+    }
+
+    const btnFlood = document.getElementById('btnFlood');
+    const btnPivot = document.getElementById('btnPivot');
+    const btnDrip = document.getElementById('btnDrip');
+    function setTech(idx) {
+      currentTech = idx;
+      [btnFlood, btnPivot, btnDrip].forEach((b, i) => b.classList.toggle('active', i === idx));
+      eventLeft = 0;                                    // switching methods ends the current watering
+      ev = null; lastEv = null;
+      updateHUD();
+    }
+    btnFlood.addEventListener('click', () => setTech(0));
+    btnPivot.addEventListener('click', () => setTech(1));
+    btnDrip.addEventListener('click', () => setTech(2));
+
+    document.getElementById('petSlider').addEventListener('input', (e) => {
+      petDemand = parseInt(e.target.value);
+      document.getElementById('petVal').textContent = `${petDemand >= 9 ? 'Hot Arid' : petDemand >= 5 ? 'Warm' : 'Mild'} (${petDemand} mm/day)`;
+      updateHUD();
+    });
+    const irrBtn = document.getElementById('irrigateBtn');
+    irrBtn.addEventListener('click', () => {
+      autoIrrigate = !autoIrrigate;
+      irrBtn.textContent = autoIrrigate ? 'Irrigation: On' : 'Irrigation: Off';
+      irrBtn.classList.toggle('primary', autoIrrigate);
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => { resetField(); updateHUD(); });
+
+    // Fixed salt speckle positions in the root zone and crust spots on the surface
+    const saltSpecks = [];
+    for (let i = 0; i < 260; i++) saltSpecks.push({ x: 20 + Math.random() * 960, y: SURFACE_Y + 6 + Math.random() * (ROOT_BOTTOM_Y - SURFACE_Y - 10), r: 0.8 + Math.random() * 1.2 });
+
+    const crops = [180, 340, 500, 660, 820];
+
+    function mix(c0, c1, f) { return c0.map((v, i) => Math.round(v + (c1[i] - v) * f)); }
+    function leafColor(h) {
+      const g = [22, 163, 74], y = [202, 138, 4], b = [120, 53, 15];
+      const c = h > 60 ? mix(y, g, (h - 60) / 40) : mix(b, y, Math.max(0, h - 20) / 40);
+      return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+    }
+
+    // ==========================================
+    // MAIN LOOP
+    // ==========================================
+    resetField();
+    const STEP_D = 0.02;
+    let frame = 0, lastTime = null, acc = 0;
+    function loop() {
+      frame++;
+      const now = performance.now();
+      const dt = lastTime === null ? 0 : Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+      acc += dt * DAYS_PER_SEC;
+      while (acc >= STEP_D) { stepField(STEP_D); acc -= STEP_D; }
+      stepParticles(dt);
+      if (frame % 8 === 0) updateHUD();
+
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // Sky, hazier and hotter with evaporative demand
+      const heat = (petDemand - 2) / 12;
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, SURFACE_Y);
+      skyGrad.addColorStop(0, `rgb(${Math.round(186 + 68 * heat)}, ${Math.round(230 - 7 * heat)}, ${Math.round(253 - 115 * heat)})`);
+      skyGrad.addColorStop(1, '#e0f2fe');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+      ctx.fillStyle = `rgba(251, 191, 36, ${0.2 + 0.3 * heat})`;
+      ctx.beginPath(); ctx.arc(880, 75, 34 + 16 * heat, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(880, 75, 26, 0, Math.PI * 2); ctx.fill();
+
+      // Soil: the root zone darkens as it gets wetter
+      const wet = Math.max(0, Math.min(1, soilMM / TAW));
+      const top = mix([176, 124, 72], [92, 52, 20], wet), low = mix([120, 80, 45], [60, 32, 10], wet);
+      const soilGrad = ctx.createLinearGradient(0, SURFACE_Y, 0, ROOT_BOTTOM_Y);
+      soilGrad.addColorStop(0, `rgb(${top})`);
+      soilGrad.addColorStop(1, `rgb(${low})`);
+      ctx.fillStyle = soilGrad;
+      ctx.fillRect(0, SURFACE_Y, V_WIDTH, ROOT_BOTTOM_Y - SURFACE_Y);
+      const subGrad = ctx.createLinearGradient(0, ROOT_BOTTOM_Y, 0, BEDROCK_Y);
+      subGrad.addColorStop(0, '#57351a');
+      subGrad.addColorStop(1, '#292018');
+      ctx.fillStyle = subGrad;
+      ctx.fillRect(0, ROOT_BOTTOM_Y, V_WIDTH, BEDROCK_Y - ROOT_BOTTOM_Y);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, BEDROCK_Y, V_WIDTH, V_HEIGHT - BEDROCK_Y);
+
+      // Root zone boundary
+      ctx.setLineDash([4, 6]);
+      ctx.strokeStyle = 'rgba(134, 239, 172, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, ROOT_BOTTOM_Y); ctx.lineTo(V_WIDTH, ROOT_BOTTOM_Y); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Salt: specks build up in the root zone; a white crust forms once it is harmful
+      const nSpecks = Math.min(saltSpecks.length, Math.max(0, Math.round((ecPaste() - 0.6) * 45)));
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      for (let i = 0; i < nSpecks; i++) {
+        const s = saltSpecks[i];
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+      const crust = Math.max(0, Math.min(1, (ecPaste() - EC_THRESHOLD) / 4));
+      if (crust > 0) {
+        ctx.fillStyle = `rgba(248, 250, 252, ${0.9 * crust})`;
+        ctx.fillRect(0, SURFACE_Y - 2, V_WIDTH, 3 + 5 * crust);
+      }
+
+      // Irrigation hardware
+      if (currentTech === 0) {
+        // Head ditch (left) feeding the furrow, tailwater ditch (right)
+        ctx.fillStyle = '#57351a';
+        ctx.fillRect(0, SURFACE_Y, 36, 20); ctx.fillRect(964, SURFACE_Y, 36, 20);
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(4, SURFACE_Y - 2, 28, 16);
+        ctx.fillStyle = 'rgba(2, 132, 199, 0.7)';
+        const tail = Math.min(12, (ev && ev.tech === 0 ? ev.runoff : 0) * 1.3);
+        ctx.fillRect(968, SURFACE_Y + 14 - tail, 28, tail);
+        // Water sheet in the furrow, out to the advancing front
+        let front = 0;
+        for (const p of particles) if (p.phase === 'flow') front = Math.max(front, p.x);
+        if (front > 30) {
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.55)';
+          ctx.fillRect(30, SURFACE_Y - 4, Math.min(940, front - 30), 5);
+        }
+      } else if (currentTech === 1) {
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(40, SURFACE_Y - 110); ctx.lineTo(V_WIDTH - 40, SURFACE_Y - 110); ctx.stroke();
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2.5;
+        for (let x = 100; x <= 900; x += 200) {
+          ctx.beginPath(); ctx.moveTo(x, SURFACE_Y - 110); ctx.lineTo(x - 14, SURFACE_Y - 8); ctx.moveTo(x, SURFACE_Y - 110); ctx.lineTo(x + 14, SURFACE_Y - 8); ctx.stroke();
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath(); ctx.arc(x, SURFACE_Y - 8, 8, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#0284c7';
+        for (const x of PIVOT_NOZZLES) {
+          ctx.fillRect(x - 1, SURFACE_Y - 110, 2, 10);
+          ctx.beginPath(); ctx.arc(x, SURFACE_Y - 100, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        ctx.strokeStyle = '#0369a1';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(40, DRIP_Y); ctx.lineTo(V_WIDTH - 40, DRIP_Y); ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        for (const x of EMITTERS) { ctx.beginPath(); ctx.arc(x, DRIP_Y, 3.5, 0, Math.PI * 2); ctx.fill(); }
+      }
+
+      // Crops: roots, then stems and leaves coloured by health and drooping when thirsty
+      const droop = (1 - waterStress()) * 0.9;
+      for (const x of crops) {
+        ctx.strokeStyle = 'rgba(234, 179, 8, 0.8)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, SURFACE_Y); ctx.lineTo(x - 26, SURFACE_Y + 110);
+        ctx.moveTo(x, SURFACE_Y); ctx.lineTo(x + 26, SURFACE_Y + 110);
+        ctx.moveTo(x, SURFACE_Y); ctx.lineTo(x, ROOT_BOTTOM_Y - 15);
+        ctx.moveTo(x, SURFACE_Y + 40); ctx.lineTo(x - 40, SURFACE_Y + 70);
+        ctx.moveTo(x, SURFACE_Y + 40); ctx.lineTo(x + 40, SURFACE_Y + 70);
+        ctx.stroke();
+        ctx.fillStyle = leafColor(health);
+        ctx.fillRect(x - 3, SURFACE_Y - 60, 6, 60);
+        for (const [dy, s] of [[-45, 1], [-45, -1], [-25, 1], [-25, -1]]) {
+          ctx.beginPath();
+          ctx.ellipse(x + s * 17, SURFACE_Y + dy + droop * 10, 19, 5.5, s * (-0.4 + droop), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Water drops
+      for (const p of particles) {
+        ctx.fillStyle = p.phase === 'held' ? `rgba(56, 189, 248, ${0.8 * p.life})` : '#38bdf8';
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.phase === 'fall' ? 2.2 : 2.8, 0, Math.PI * 2); ctx.fill();
+      }
+      // Vapour
+      for (const v of vapour) {
+        ctx.fillStyle = `rgba(203, 213, 225, ${v.a})`;
+        ctx.beginPath(); ctx.arc(v.x, v.y, 6, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    updateHUD();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

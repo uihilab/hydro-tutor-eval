@@ -1,0 +1,13 @@
+The evaluation dataset, run outputs and results in data/, outputs/ and results/ are licensed under the Creative
+Commons Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0):
+https://creativecommons.org/licenses/by-nc/4.0/
+
+Test messages taken from other datasets keep their source's license and credit:
+  HydroLLM-Benchmark questions and reference answers (MIT): https://github.com/uihilab/HydroLLM-Benchmark
+  CLINC150 messages (CC BY 3.0; Larson et al., 2019): https://github.com/clinc/oos-eval
+  MMLU questions (MIT; Hendrycks et al., 2021): https://huggingface.co/datasets/cais/mmlu
+The retrieval questions refer to passages of the knowledge-base documents by chunk id; the passage text is not
+included.
+
+The illustrations in outputs/illustrations/ were generated with Qwen-Image 2.1 (with the PrunaAI 8-step LoRA); their
+use is also subject to the Qwen Research License.

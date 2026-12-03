@@ -1,0 +1,7 @@
+metric,value
+items,336.0
+well_formed,1.0
+correct_is_longest,0.5744
+chance_longest,0.25
+answer_supported_mean,0.9341
+answer_supported_over_0.5,0.9464

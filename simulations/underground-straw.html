@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Underground Straw: Water Table & Well Drawdown</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f0f9ff;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--surface-dim);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover { background: #e2e8f0; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover { background: #0369a1; }
+    button.primary:active { transform: scale(0.97); }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The Underground Straw: Water Table & Well Drawdown</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Municipal Reservoir</span>
+        <span class="hud-value" id="hudWater" style="color: var(--primary);">0 gal</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Cone Drawdown Depth</span>
+        <span class="hud-value" id="hudDrawdown" style="color: var(--on-surface);">0.0 ft</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Neighbor Farm Well</span>
+        <span class="hud-value" id="hudNeighbor" style="color: var(--success);">ACTIVE (WATER INTAKE)</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Natural Rain Recharge Rate</span>
+          <span id="rechargeVal">Medium Recharge</span>
+        </div>
+        <input type="range" id="rechargeSlider" min="0" max="100" value="40">
+      </div>
+
+      <div class="button-group">
+        <button id="pumpBtn" class="primary">Hold to Pump Municipal Straw</button>
+        <button id="resetBtn">Reset Aquifer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ==========================================
+    // AQUIFER (units: ft, days). The drawing is vertically exaggerated.
+    // ==========================================
+    const FT_PER_PX_X = 10;            // 1000 px = 10,000 ft across
+    const FT_PER_PX_Y = 0.2;           // vertical
+    const SURFACE_Y = 140;
+    const BEDROCK_Y = 600;
+    const yOfHead = (h) => BEDROCK_Y - h / FT_PER_PX_Y;   // head = height above bedrock (ft)
+    const headOfY = (y) => (BEDROCK_Y - y) * FT_PER_PX_Y;
+
+    const T = 3000;                    // transmissivity, ft2/day
+    const SY = 0.1;                    // specific yield (storage)
+    const POROSITY = 0.25;
+    const RIVER_HEAD = 54;             // rivers at both edges hold the water table here (ft)
+    const R_MAX = 0.006;               // recharge at the top of the slider, ft/day (~26 in/yr)
+    const PUMP_Q = 500 * 1440 / 7.48;  // 500 gallons per minute, in ft3/day
+    const GAL_PER_FT3 = 7.48;
+    const SIM_DAYS_PER_SEC = 60;
+
+    // Tridiagonal solver (implicit time steps stay stable at any speed)
+    function solveTri(a, b, c, d) {
+      const n = d.length, cp = new Float64Array(n), dp = new Float64Array(n), x = new Float64Array(n);
+      cp[0] = c[0] / b[0]; dp[0] = d[0] / b[0];
+      for (let i = 1; i < n; i++) {
+        const m = b[i] - a[i] * cp[i - 1];
+        cp[i] = c[i] / m;
+        dp[i] = (d[i] - a[i] * dp[i - 1]) / m;
+      }
+      x[n - 1] = dp[n - 1];
+      for (let i = n - 2; i >= 0; i--) x[i] = dp[i] - cp[i] * x[i + 1];
+      return x;
+    }
+
+    // --- Natural water table: rain soaks in, groundwater drains to the rivers at the edges
+    // S dh/dt = T d2h/dx2 + R, with h fixed at the rivers
+    const NX = 101, DX_FT = 10000 / (NX - 1);
+    let hNat = new Float64Array(NX);
+    let recharge = 0.4 * R_MAX;
+    function steadyNatural() {
+      for (let i = 0; i < NX; i++) {
+        const x = i * DX_FT;
+        hNat[i] = RIVER_HEAD + recharge * x * (10000 - x) / (2 * T);
+      }
+    }
+    function stepNatural(dt) {
+      const a = new Float64Array(NX), b = new Float64Array(NX), c = new Float64Array(NX), d = new Float64Array(NX);
+      const k = T * dt / (SY * DX_FT * DX_FT);
+      for (let i = 0; i < NX; i++) {
+        if (i === 0 || i === NX - 1) { b[i] = 1; d[i] = RIVER_HEAD; continue; }
+        a[i] = -k; c[i] = -k; b[i] = 1 + 2 * k;
+        d[i] = hNat[i] + recharge * dt / SY;
+      }
+      hNat = solveTri(a, b, c, d);
+    }
+    function natAt(xPx) {
+      const f = Math.max(0, Math.min(NX - 1, xPx * FT_PER_PX_X / DX_FT));
+      const i = Math.min(NX - 2, Math.floor(f));
+      return hNat[i] + (hNat[i + 1] - hNat[i]) * (f - i);
+    }
+
+    steadyNatural();
+
+    // --- Drawdown around the pumping well: radial groundwater flow (the physics behind Theis/Thiem)
+    // S ds/dt = T (1/r) d/dr (r ds/dr), pumping Q out at the well, s = 0 far away
+    const NR = 90, R0 = 1, RMAX = 10000;
+    const rNode = new Float64Array(NR);
+    for (let i = 0; i < NR; i++) rNode[i] = R0 * Math.pow(RMAX / R0, i / (NR - 1));
+    const rFace = new Float64Array(NR + 1);
+    rFace[0] = 0.5;
+    for (let i = 1; i < NR; i++) rFace[i] = Math.sqrt(rNode[i - 1] * rNode[i]);
+    rFace[NR] = RMAX;
+    let sDraw = new Float64Array(NR);
+    function stepDrawdown(dt, Q) {
+      const a = new Float64Array(NR), b = new Float64Array(NR), c = new Float64Array(NR), d = new Float64Array(NR);
+      for (let i = 0; i < NR; i++) {
+        if (i === NR - 1) { b[i] = 1; d[i] = 0; continue; }
+        const vol = Math.PI * (rFace[i + 1] ** 2 - rFace[i] ** 2) * SY;
+        const cL = i > 0 ? 2 * Math.PI * T * rFace[i] / (rNode[i] - rNode[i - 1]) : 0;
+        const cR = 2 * Math.PI * T * rFace[i + 1] / (rNode[i + 1] - rNode[i]);
+        a[i] = -cL * dt; c[i] = -cR * dt; b[i] = vol + (cL + cR) * dt;
+        d[i] = vol * sDraw[i] + (i === 0 ? Q * dt : 0);
+      }
+      sDraw = solveTri(a, b, c, d);
+    }
+    function drawdownAt(rFt) {
+      if (rFt <= rNode[0]) return sDraw[0];
+      if (rFt >= RMAX) return 0;
+      const f = Math.log(rFt / R0) / Math.log(RMAX / R0) * (NR - 1);
+      const i = Math.min(NR - 2, Math.floor(f));
+      return sDraw[i] + (sDraw[i + 1] - sDraw[i]) * (f - i);
+    }
+
+    // Water table (head above bedrock, ft) at a screen x
+    const headAt = (xPx) => natAt(xPx) - drawdownAt(Math.abs(xPx - cityWellX) * FT_PER_PX_X);
+    // For drawing: the last few feet next to the well are far below one pixel wide, so the
+    // funnel is drawn with a rounded bottom; the deepest level shows inside the well pipe instead.
+    const WELL_ROUND_FT = 50;
+    const headDraw = (xPx) => {
+      const r = Math.abs(xPx - cityWellX) * FT_PER_PX_X;
+      return natAt(xPx) - drawdownAt(Math.sqrt(r * r + WELL_ROUND_FT * WELL_ROUND_FT));
+    };
+
+    // ==========================================
+    // WELLS
+    // ==========================================
+    let cityWellX = 540;
+    let cityWellDepth = 560;          // pump intake (screen), near the bedrock
+    let isCityPumping = false;
+    let pumpRate = 0;                 // actual ft3/day (drops if the water falls to the intake)
+    let cityWaterExtracted = 0;       // gallons
+
+    const neighborWellX = 220;
+    const neighborWellDepth = 340;    // shallow intake, ~2 ft below the drought water table
+    let isNeighborDry = false;
+
+    const groundwaterParticles = [];
+    function respawnParticle(p) {
+      p.x = 10 + Math.random() * (V_WIDTH - 20);
+      p.y = yOfHead(headDraw(p.x)) + 12 + Math.random() * (BEDROCK_Y - 20 - yOfHead(headDraw(p.x)) - 12);
+    }
+    for (let i = 0; i < 110; i++) { const p = { x: 0, y: 0 }; respawnParticle(p); groundwaterParticles.push(p); }
+
+    // Pumping handlers (Hold to Pump)
+    const pumpBtn = document.getElementById('pumpBtn');
+    pumpBtn.addEventListener('mousedown', () => isCityPumping = true);
+    window.addEventListener('mouseup', () => isCityPumping = false);
+    pumpBtn.addEventListener('touchstart', (e) => { isCityPumping = true; e.preventDefault(); });
+    window.addEventListener('touchend', () => isCityPumping = false);
+
+    document.getElementById('rechargeSlider').addEventListener('input', (e) => {
+      const f = parseFloat(e.target.value) / 100;
+      recharge = f * R_MAX;
+      const labels = ["Drought (None)", "Low Recharge", "Medium Recharge", "High Recharge", "Torrential Infiltration"];
+      document.getElementById('rechargeVal').textContent = labels[Math.min(4, Math.floor(f * 4.99))];
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      steadyNatural();
+      sDraw = new Float64Array(NR);
+      cityWaterExtracted = 0;
+      updateHUD();
+    });
+
+    // Relocate city straw by clicking on the subterranean canvas (a new well starts with no cone)
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * V_WIDTH;
+      const y = ((e.clientY - rect.top) / rect.height) * V_HEIGHT;
+      if (y > 170 && Math.abs(x - neighborWellX) > 45) {
+        cityWellX = Math.max(340, Math.min(880, x));
+        cityWellDepth = Math.max(360, Math.min(580, y));
+        sDraw = new Float64Array(NR);
+      }
+    });
+
+    function fmtGal(g) {
+      if (g >= 1e6) return `${(g / 1e6).toFixed(1)} M gal`;
+      if (g >= 1e3) return `${(g / 1e3).toFixed(0)} K gal`;
+      return `${Math.floor(g)} gal`;
+    }
+
+    function updateHUD() {
+      document.getElementById('hudWater').textContent = fmtGal(cityWaterExtracted);
+      document.getElementById('hudDrawdown').textContent = `${sDraw[0].toFixed(1)} ft`;
+      isNeighborDry = headAt(neighborWellX) <= headOfY(neighborWellDepth);
+      const neighborHUD = document.getElementById('hudNeighbor');
+      if (isNeighborDry) {
+        neighborHUD.textContent = "DRY (PUMP FAILED)";
+        neighborHUD.style.color = "var(--error)";
+      } else {
+        neighborHUD.textContent = "ACTIVE (WATER INTAKE)";
+        neighborHUD.style.color = "var(--success)";
+      }
+    }
+
+    // ==========================================
+    // MAIN LOOP (fixed time steps, independent of display refresh rate)
+    // ==========================================
+    const STEP_MS = 1000 / 60;
+    const DT_DAYS = SIM_DAYS_PER_SEC / 60;
+    let frame = 0, lastTime = null, backlog = 0;
+    function loop() {
+      const now = performance.now();
+      if (lastTime !== null) backlog += Math.min(now - lastTime, 100);
+      lastTime = now;
+      while (backlog >= STEP_MS) { backlog -= STEP_MS; stepSim(); }
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    function stepSim() {
+      frame++;
+      // The pump can only lift what reaches its intake: rate falls off as the water nears it
+      const wellHead = natAt(cityWellX) - sDraw[0];
+      const room = wellHead - headOfY(cityWellDepth);
+      pumpRate = isCityPumping ? PUMP_Q * Math.max(0, Math.min(1, room / 4)) : 0;
+      stepNatural(DT_DAYS);
+      stepDrawdown(DT_DAYS, pumpRate);
+      cityWaterExtracted += pumpRate * DT_DAYS * GAL_PER_FT3;
+
+      // Groundwater movement: seepage velocity v = K * gradient / n. Background flow follows the
+      // water table slope toward the rivers; when pumping, flow converges on the intake and
+      // speeds up close to it (v ~ Q / (2 pi r b n)).
+      const b = RIVER_HEAD, K = T / b;
+      const VIS = 1;     // drawing speed-up for the dots
+      const dtS = 1 / 60;
+      const screenY = cityWellDepth;
+      for (const p of groundwaterParticles) {
+        const dhdx = (natAt(p.x + 2) - natAt(p.x - 2)) / (4 * FT_PER_PX_X);
+        let vx = -K * dhdx / POROSITY, vy = 0;                     // ft/day
+        if (pumpRate > 0) {
+          const dxF = (cityWellX - p.x) * FT_PER_PX_X, dyF = (screenY - p.y) * FT_PER_PX_X;
+          const r = Math.max(30, Math.hypot(dxF, dyF));
+          const v = pumpRate / (2 * Math.PI * r * b * POROSITY);
+          vx += v * dxF / r; vy += v * dyF / r;
+        }
+        p.x += vx * SIM_DAYS_PER_SEC * dtS / FT_PER_PX_X * VIS;
+        p.y += vy * SIM_DAYS_PER_SEC * dtS / FT_PER_PX_X * VIS;
+        const wt = yOfHead(headDraw(p.x));
+        if (p.y < wt + 4 || p.y > BEDROCK_Y - 4 || p.x < 5 || p.x > V_WIDTH - 5 ||
+            (pumpRate > 0 && Math.hypot(p.x - cityWellX, p.y - screenY) < 8)) respawnParticle(p);
+      }
+
+      if (frame % 8 === 0) updateHUD();
+    }
+
+    // ==========================================
+    // RENDERING
+    // ==========================================
+    function tablePath() {
+      const pts = [];
+      for (let x = 0; x <= V_WIDTH; x += (Math.abs(x - cityWellX) < 40 ? 1 : 4)) {
+        pts.push([x, Math.min(BEDROCK_Y - 2, yOfHead(headDraw(x)))]);
+      }
+      return pts;
+    }
+
+    function render() {
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      ctx.fillStyle = '#f0f9ff';
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // 1. Dry zone above the water table
+      const vadoseGrad = ctx.createLinearGradient(0, SURFACE_Y, 0, 300);
+      vadoseGrad.addColorStop(0, '#d97706');
+      vadoseGrad.addColorStop(1, '#b45309');
+      ctx.fillStyle = vadoseGrad;
+      ctx.fillRect(0, SURFACE_Y, V_WIDTH, V_HEIGHT - SURFACE_Y);
+
+      // 2. Saturated aquifer below the water table
+      const pts = tablePath();
+      ctx.beginPath();
+      ctx.moveTo(0, V_HEIGHT);
+      for (const [x, y] of pts) ctx.lineTo(x, y);
+      ctx.lineTo(V_WIDTH, V_HEIGHT);
+      ctx.closePath();
+      const satGrad = ctx.createLinearGradient(0, 250, 0, V_HEIGHT);
+      satGrad.addColorStop(0, 'rgba(2, 132, 199, 0.65)');
+      satGrad.addColorStop(1, 'rgba(3, 105, 161, 0.95)');
+      ctx.fillStyle = satGrad;
+      ctx.fill();
+
+      // Bedrock
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, BEDROCK_Y, V_WIDTH, V_HEIGHT - BEDROCK_Y);
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText("IMPERMEABLE BEDROCK BASE", 20, 616);
+
+      // Groundwater dots
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      for (const p of groundwaterParticles) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3. Water table line
+      ctx.beginPath();
+      pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      // Ground surface
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(0, SURFACE_Y, V_WIDTH, 10);
+
+      // 4. Neighbor farmhouse and shallow well
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(neighborWellX - 25, SURFACE_Y - 30, 50, 30);
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(neighborWellX - 30, SURFACE_Y - 30);
+      ctx.lineTo(neighborWellX, SURFACE_Y - 50);
+      ctx.lineTo(neighborWellX + 30, SURFACE_Y - 30);
+      ctx.fill();
+      ctx.strokeStyle = isNeighborDry ? '#ef4444' : '#64748b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(neighborWellX, SURFACE_Y);
+      ctx.lineTo(neighborWellX, neighborWellDepth);
+      ctx.stroke();
+      ctx.fillStyle = isNeighborDry ? '#ef4444' : '#0284c7';
+      ctx.beginPath();
+      ctx.arc(neighborWellX, neighborWellDepth, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = isNeighborDry ? '#ef4444' : '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(isNeighborDry ? "⚠️ WELL HAS GONE DRY!" : "Neighbor's Shallow Well", neighborWellX, SURFACE_Y - 58);
+
+      // 5. City deep well
+      const pumping = pumpRate > 0;
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(cityWellX, SURFACE_Y - 20);
+      ctx.lineTo(cityWellX, cityWellDepth);
+      ctx.stroke();
+      // Water standing inside the well pipe: the true level at the well
+      const inWellY = Math.min(cityWellDepth, yOfHead(natAt(cityWellX) - sDraw[0]));
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cityWellX, inWellY);
+      ctx.lineTo(cityWellX, cityWellDepth);
+      ctx.stroke();
+      ctx.fillStyle = pumping ? '#38bdf8' : '#64748b';
+      ctx.beginPath();
+      ctx.arc(cityWellX, cityWellDepth, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      if (pumping) {
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+        ctx.beginPath();
+        ctx.arc(cityWellX, cityWellDepth, 26 + (performance.now() / 50) % 12, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(cityWellX - 22, SURFACE_Y - 26, 44, 26);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("CITY", cityWellX, SURFACE_Y - 9);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText("Municipal Deep Straw (Click earth to relocate)", cityWellX, SURFACE_Y - 34);
+
+      // 6. Water table label follows the water table
+      ctx.fillStyle = '#0284c7';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText("WATER TABLE (PHREATIC SURFACE) ➔", 960, yOfHead(headDraw(965)) - 8);
+
+      ctx.restore();
+    }
+
+    steadyNatural();
+    updateHUD();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+group,metric,value
+all,pictures,392.0
+all,library_share,0.3444
+asset,n,135.0
+generated,n,257.0
+generated,paint_s_mean,67.2145
+generated,paint_s_median,66.832
+generated,labels_requested,646.0
+generated,label_exact,0.8483
+generated,label_ned_score,0.9541

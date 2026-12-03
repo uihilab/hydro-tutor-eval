@@ -1,0 +1,10 @@
+group,metric,n,mean,ci_low,ci_high
+all,judge_valid_json,257,1.0,,
+all,relevance,257,0.8891,0.856,0.9164
+all,labels_placed,246,0.9228,0.8974,0.9461
+all,garbled_text,257,0.1634,0.1206,0.2101
+all,helps_question,257,0.8016,0.7626,0.8385
+generated,relevance,257,0.8891,0.858,0.9183
+generated,labels_placed,246,0.9228,0.8973,0.9468
+generated,garbled_text,257,0.1634,0.1167,0.214
+generated,helps_question,257,0.8016,0.7626,0.8366

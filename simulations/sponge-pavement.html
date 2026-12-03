@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Sponge & The Pavement: Runoff Simulator</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-4: #ea580c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #e0f2fe;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--surface-dim);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover { background: #e2e8f0; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The Sponge & The Pavement: Runoff Simulator</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Infiltration</span>
+        <span class="hud-value" id="hudInfil" style="color: var(--success);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Surface Runoff</span>
+        <span class="hud-value" id="hudRunoff" style="color: var(--chart-4);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Downstream Stage</span>
+        <span class="hud-value" id="hudStage">1.0 ft</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Urban Imperviousness (Asphalt vs Meadow)</span>
+          <span id="coverVal">0% (Natural meadow)</span>
+        </div>
+        <input type="range" id="coverSlider" min="0" max="100" step="5" value="0">
+      </div>
+
+      <div class="button-group">
+        <button id="stormBtn" class="primary">Trigger Storm</button>
+        <button id="resetBtn">Reset Basin</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { Engine, World, Bodies, Composite, Body, Events } = Matter;
+
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    const engine = Engine.create();
+    const world = engine.world;
+    engine.gravity.y = 1.0;
+
+    let pImpervious = 0.0;
+    let drops = [];
+    let countInfil = 0;
+    let countRunoff = 0;
+
+    // Sloping terrain ending safely above the bottom card boundary.
+    // Pieces meet at y = 420 at both x = 620 and x = 840 so the ground is continuous.
+    function getHillHeight(x) {
+      if (x < 620) {
+        return 140 + (x / 620) * 280; // Sloping hillside
+      } else if (x < 840) {
+        const dx = x - 730;
+        return 420 + (1 - (dx * dx) / (110 * 110)) * 50; // Channel trough
+      } else {
+        const u = (x - 840) / 160;
+        return 420 - u * u * 60; // Right floodplain rising into the valley wall
+      }
+    }
+
+    // Downstream water is tracked as a VOLUME (cross-section area in this 2D
+    // scene). The water level is whatever height holds that volume against the
+    // actual terrain, so once it tops the banks it spreads over the floodplain
+    // and rises more slowly, instead of stacking up as a block.
+    const GAUGE_DATUM_Y = 465;  // 0 ft on the stage gauge
+    const PX_PER_FT = 15;
+    const CHANNEL_X = 730;      // deepest point of the channel
+    function wetSpan(y) {
+      let xl = CHANNEL_X, xr = CHANNEL_X;
+      while (xl > 0 && getHillHeight(xl - 1) > y) xl--;
+      while (xr < V_WIDTH && getHillHeight(xr + 1) > y) xr++;
+      return [xl, xr];
+    }
+    function areaBelow(y) {
+      const [xl, xr] = wetSpan(y);
+      let a = 0;
+      for (let x = xl; x <= xr; x++) a += Math.max(0, getHillHeight(x) - y);
+      return a;
+    }
+    // Level -> volume lookup table, from the channel bed up to the frame edge
+    const LEVEL_TABLE = [];
+    for (let y = 470; y >= 370; y -= 0.25) LEVEL_TABLE.push([y, areaBelow(y)]);
+    function levelFor(volume) {
+      for (let i = 1; i < LEVEL_TABLE.length; i++) {
+        const [y1, a1] = LEVEL_TABLE[i];
+        if (a1 >= volume) {
+          const [y0, a0] = LEVEL_TABLE[i - 1];
+          return y0 + (y1 - y0) * (volume - a0) / (a1 - a0 || 1);
+        }
+      }
+      return LEVEL_TABLE[LEVEL_TABLE.length - 1][0];
+    }
+    const BASE_VOLUME = areaBelow(GAUGE_DATUM_Y - 1.0 * PX_PER_FT); // 1.0 ft baseflow
+    const MAX_VOLUME = LEVEL_TABLE[LEVEL_TABLE.length - 1][1];
+    const VOL_PER_DROP = 60;
+    // Channel recession: outflow is proportional to storage above base (linear
+    // reservoir), so the water falls fast when high and slowly near base.
+    const RECESSION_FRAMES = 360;
+    let channelVolume = BASE_VOLUME;
+    let waterY = levelFor(channelVolume);
+    const stageFt = () => (GAUGE_DATUM_Y - waterY) / PX_PER_FT;
+
+    // The hillside is split into patches. Development grows upslope from the
+    // stream, so pavement forms one block draining straight into the channel
+    // (like roads and storm drains) instead of onto lawns below it.
+    const SEG_W = 20;
+    const N_SEG = 31; // covers x = 0..620
+    const paveOrder = Array.from({ length: N_SEG }, (_, i) => N_SEG - 1 - i);
+    const paved = new Array(N_SEG).fill(false);
+    function setPaving(p) {
+      paved.fill(false);
+      const n = Math.round(p * N_SEG);
+      for (let i = 0; i < n; i++) paved[paveOrder[i]] = true;
+    }
+    function segAt(x) {
+      return Math.max(0, Math.min(N_SEG - 1, Math.floor(x / SEG_W)));
+    }
+
+    // Soil on unpaved patches (Horton-type): infiltration capacity starts high
+    // on dry soil and decays toward a final rate as the soil wets up. Rain that
+    // arrives faster than capacity runs off (infiltration excess). Units are
+    // drops per second per patch; wetness drains slowly between storms.
+    const F0 = 2.0;        // dry-soil capacity
+    const FC = 0.4;        // wet-soil (final) capacity
+    const FK = 3;          // wetness (drops) over which capacity decays
+    const DRAIN_S = 20;    // seconds for soil wetness to drain away
+    const STORE_MAX = 3;   // surface storage a patch can absorb at once
+    const soilWet = new Float32Array(N_SEG);
+    const soilRoom = new Float32Array(N_SEG).fill(STORE_MAX);
+
+    function updateSoil(dt) {
+      for (let i = 0; i < N_SEG; i++) {
+        const cap = FC + (F0 - FC) * Math.exp(-soilWet[i] / FK);
+        soilRoom[i] = Math.min(STORE_MAX, soilRoom[i] + cap * dt);
+        soilWet[i] *= Math.exp(-dt / DRAIN_S);
+      }
+    }
+
+    // Overland flow is much slower over grass (Manning's n ~0.15-0.4) than
+    // over pavement (n ~0.012), modelled here as air drag on runoff drops.
+    const DRAG_PAVED = 0.01;
+    const DRAG_GRASS = 0.05;
+    const DRAG_CHANNEL = 0.015;
+
+    function soakIn(d, s) {
+      soilRoom[s] -= 1;
+      soilWet[s] += 1;
+      d.fate = 'infiltrated';
+      d.collisionFilter.mask = 0; // Disable ground collision so drops sink in
+      Body.setVelocity(d, { x: d.velocity.x * 0.15, y: 0.9 });
+    }
+
+    function coverLabel(pct) {
+      if (pct === 0) return "Natural meadow";
+      if (pct <= 20) return "Rural";
+      if (pct <= 50) return "Suburban";
+      if (pct <= 80) return "Urban";
+      if (pct < 100) return "Dense urban";
+      return "Solid asphalt";
+    }
+
+    const terrainComp = Composite.create();
+    World.add(world, terrainComp);
+
+    function buildTerrainPhysics() {
+      Composite.clear(terrainComp, false);
+      const thick = 28;
+      for (let i = 0; i < 40; i++) {
+        const x1 = i * 25;
+        const y1 = getHillHeight(x1);
+        const x2 = (i + 1) * 25;
+        const y2 = getHillHeight(x2);
+
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy) + 4;
+        const angle = Math.atan2(dy, dx);
+        const cx = (x1 + x2) / 2;
+        const cy = (y1 + y2) / 2;
+
+        const nx = -dy / Math.hypot(dx, dy);
+        const ny = dx / Math.hypot(dx, dy);
+
+        const seg = Bodies.rectangle(
+          cx + nx * (thick / 2),
+          cy + ny * (thick / 2),
+          len,
+          thick,
+          {
+            isStatic: true,
+            friction: 0.005,
+            restitution: 0.05,
+            angle: angle,
+            label: 'hillslope'
+          }
+        );
+        Composite.add(terrainComp, seg);
+      }
+    }
+    buildTerrainPhysics();
+
+    World.add(world, [
+      Bodies.rectangle(-10, 312, 20, 625, { isStatic: true }),
+      Bodies.rectangle(1010, 312, 20, 625, { isStatic: true })
+    ]);
+
+    function spawnDrop(x, y) {
+      const rad = 5.5 + Math.random() * 2;
+      const drop = Bodies.circle(x, y, rad, {
+        restitution: 0.05,
+        friction: 0.005,
+        frictionAir: 0.015,
+        density: 0.002,
+        label: 'drop',
+        collisionFilter: {
+          category: 0x0001,
+          mask: 0xFFFFFFFF
+        }
+      });
+      drop.circleRadius = rad;
+      drop.fate = null;
+      drop.alpha = 1.0;
+      World.add(world, drop);
+      drops.push(drop);
+    }
+
+    // A storm is intense rain (~60 drops/s over the hill for ~5 s), well above
+    // the wet-soil infiltration rate, so even unpaved ground sheds water.
+    function triggerStorm() {
+      for (let i = 0; i < 300; i++) {
+        setTimeout(() => {
+          spawnDrop(40 + Math.random() * 560, 20 + Math.random() * 40);
+        }, i * 16);
+      }
+    }
+
+    function resetSimulation() {
+      for (let i = 0; i < drops.length; i++) {
+        World.remove(world, drops[i]);
+      }
+      drops = [];
+      countInfil = 0;
+      countRunoff = 0;
+      channelVolume = BASE_VOLUME;
+      waterY = levelFor(channelVolume);
+      soilWet.fill(0);
+      soilRoom.fill(STORE_MAX);
+      updateHUD();
+    }
+
+    // Percentages are only ever measured from drops that actually landed.
+    function updateHUD() {
+      const total = countInfil + countRunoff;
+      let infilText = '—';
+      let runoffText = '—';
+      if (total > 0) {
+        infilText = `${Math.round((countInfil / total) * 100)}%`;
+        runoffText = `${Math.round((countRunoff / total) * 100)}%`;
+      }
+      document.getElementById('hudInfil').textContent = infilText;
+      document.getElementById('hudRunoff').textContent = runoffText;
+      document.getElementById('hudStage').textContent = `${stageFt().toFixed(1)} ft`;
+    }
+
+    let isPointerDown = false;
+    let pointerX = 0, pointerY = 0;
+
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) / (rect.width / V_WIDTH),
+        y: (clientY - rect.top) / (rect.height / V_HEIGHT)
+      };
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+      isPointerDown = true;
+      const pos = getCanvasCoords(e);
+      pointerX = pos.x; pointerY = pos.y;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isPointerDown) return;
+      const pos = getCanvasCoords(e);
+      pointerX = pos.x; pointerY = pos.y;
+    });
+
+    window.addEventListener('mouseup', () => isPointerDown = false);
+
+    canvas.addEventListener('touchstart', (e) => {
+      isPointerDown = true;
+      const pos = getCanvasCoords(e);
+      pointerX = pos.x; pointerY = pos.y;
+      e.preventDefault();
+    }, { passive: false });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!isPointerDown) return;
+      const pos = getCanvasCoords(e);
+      pointerX = pos.x; pointerY = pos.y;
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => isPointerDown = false);
+
+    document.getElementById('coverSlider').addEventListener('input', (e) => {
+      pImpervious = parseFloat(e.target.value) / 100;
+      setPaving(pImpervious);
+      const pct = parseInt(e.target.value, 10);
+      document.getElementById('coverVal').textContent = `${pct}% (${coverLabel(pct)})`;
+      updateHUD();
+    });
+
+    document.getElementById('stormBtn').addEventListener('click', triggerStorm);
+    document.getElementById('resetBtn').addEventListener('click', resetSimulation);
+
+    // A drop lands when it first touches the ground OR water already flowing
+    // on it (rain hitting a runoff sheet), not only within 2px of the ground.
+    Events.on(engine, 'collisionStart', (ev) => {
+      for (const { bodyA, bodyB } of ev.pairs) {
+        for (const [d, other] of [[bodyA, bodyB], [bodyB, bodyA]]) {
+          if (d.label !== 'drop' || d.fate) continue;
+          if (other.label === 'hillslope' || (other.label === 'drop' && (other.fate === 'runoff' || other.fate === 'channel'))) {
+            d.touched = true;
+          }
+        }
+      }
+    });
+
+    // The simulation advances in fixed 1/60 s steps driven by elapsed time, so
+    // it runs at the same speed on 60, 120 or 144 Hz displays.
+    const STEP_MS = 1000 / 60;
+    let frame = 0;
+    let lastTime = null;
+    let simBacklog = 0;
+    function loop() {
+      const now = performance.now();
+      if (lastTime !== null) simBacklog += Math.min(now - lastTime, 100);
+      lastTime = now;
+      while (simBacklog >= STEP_MS) {
+        simBacklog -= STEP_MS;
+        stepSim();
+      }
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    function stepSim() {
+      frame++;
+      Engine.update(engine, STEP_MS);
+      updateSoil(1 / 60);
+
+      if (frame % 8 === 0 && drops.length < 180) {
+        spawnDrop(40 + Math.random() * 560, 20 + Math.random() * 20);
+      }
+
+      if (isPointerDown && frame % 3 === 0) {
+        spawnDrop(pointerX + (Math.random() - 0.5) * 20, pointerY);
+      }
+
+      // Infiltration & Runoff Dynamics
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const d = drops[i];
+        const pos = d.position;
+
+        if (pos.y > 635 || pos.x < -20 || pos.x > 1020) {
+          World.remove(world, d);
+          drops.splice(i, 1);
+          continue;
+        }
+
+        const groundY = getHillHeight(pos.x);
+
+        if (!d.fate && (d.touched || pos.y >= groundY - d.circleRadius - 2)) {
+          if (pos.x < 620) {
+            const s = segAt(pos.x);
+            d.lastSeg = s;
+            if (!paved[s] && soilRoom[s] >= 1) {
+              soakIn(d, s);
+              countInfil++;
+            } else {
+              // Pavement, or rain arriving faster than the soil can take it
+              d.fate = 'runoff';
+              countRunoff++;
+            }
+          } else {
+            // Rain falling straight on the channel adds to streamflow but is
+            // not hillslope runoff, so it stays out of the split.
+            d.fate = 'channel';
+          }
+        }
+
+        // Run-on: runoff flowing onto an unpaved patch downslope soaks in there
+        // if that soil still has capacity (one chance per patch it crosses).
+        if (d.fate === 'runoff' && pos.x < 620 && pos.y >= groundY - d.circleRadius - 4) {
+          const s = segAt(pos.x);
+          if (s !== d.lastSeg) {
+            d.lastSeg = s;
+            if (!paved[s] && soilRoom[s] >= 1) {
+              soakIn(d, s);
+              countRunoff--;
+              countInfil++;
+            }
+          }
+        }
+
+        if (d.fate === 'runoff' || d.fate === 'channel') {
+          d.frictionAir = pos.x < 620
+            ? (paved[segAt(pos.x)] ? DRAG_PAVED : DRAG_GRASS)
+            : DRAG_CHANNEL;
+        }
+
+        if (d.fate === 'infiltrated') {
+          Body.setVelocity(d, { x: (Math.random() - 0.5) * 0.4, y: 0.75 });
+          d.alpha -= 0.009;
+          if (d.alpha <= 0.05) {
+            World.remove(world, d);
+            drops.splice(i, 1);
+            continue;
+          }
+        }
+
+        if ((d.fate === 'runoff' || d.fate === 'channel') && pos.x >= 650 && pos.x <= 820 && pos.y >= 430) {
+          channelVolume = Math.min(MAX_VOLUME, channelVolume + VOL_PER_DROP);
+          World.remove(world, d);
+          drops.splice(i, 1);
+          continue;
+        }
+      }
+
+      channelVolume -= (channelVolume - BASE_VOLUME) / RECESSION_FRAMES;
+      waterY = levelFor(channelVolume);
+
+      if (frame % 10 === 0) {
+        updateHUD();
+      }
+
+    }
+
+    function render() {
+      // ==========================================
+      // CANVAS RENDERING
+      // ==========================================
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // 1. Sky Gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, 420);
+      skyGrad.addColorStop(0, '#e0f2fe');
+      skyGrad.addColorStop(1, '#f1f5f9');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // 2. Subsurface Porous Strata
+      const earthGrad = ctx.createLinearGradient(0, 140, 0, 625);
+      earthGrad.addColorStop(0, '#78350f');
+      earthGrad.addColorStop(0.35, '#451a03');
+      earthGrad.addColorStop(1.0, '#1c1917');
+      ctx.fillStyle = earthGrad;
+
+      ctx.beginPath();
+      ctx.moveTo(0, 625);
+      ctx.lineTo(0, getHillHeight(0));
+      for (let x = 10; x <= 1000; x += 15) {
+        ctx.lineTo(x, getHillHeight(x));
+      }
+      ctx.lineTo(1000, 625);
+      ctx.closePath();
+      ctx.fill();
+
+      // 3. Hill Surface: each patch is either meadow or pavement
+      ctx.lineCap = 'butt';
+      for (let s = 0; s < N_SEG; s++) {
+        const x1 = s * SEG_W;
+        const x2 = Math.min(620, x1 + SEG_W);
+        ctx.beginPath();
+        ctx.moveTo(x1, getHillHeight(x1));
+        ctx.lineTo(x2, getHillHeight(x2));
+        ctx.strokeStyle = paved[s] ? '#64748b' : '#16a34a';
+        ctx.lineWidth = paved[s] ? 7 : 6;
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(620, getHillHeight(620));
+      for (let x = 620; x <= 1000; x += 15) {
+        ctx.lineTo(x, getHillHeight(x));
+      }
+      ctx.strokeStyle = '#57534e';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      // 4. Downstream Channel Water
+      // Fill exactly the wetted region: from bank to bank at the current level,
+      // spilling onto the floodplain once the banks are overtopped.
+      const currentWaterY = waterY;
+      const [wxl, wxr] = wetSpan(currentWaterY);
+
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.6)';
+      ctx.beginPath();
+      ctx.moveTo(wxl, currentWaterY);
+      for (let x = wxl; x <= wxr; x += 3) {
+        ctx.lineTo(x, getHillHeight(x));
+      }
+      ctx.lineTo(wxr, getHillHeight(wxr));
+      ctx.lineTo(wxr, currentWaterY);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(wxl, currentWaterY);
+      ctx.lineTo(wxr, currentWaterY);
+      ctx.stroke();
+
+      // 5. Downstream Bridge & Deck (Safely visible)
+      const bridgeDeckY = 405;
+      const isFlooded = currentWaterY <= bridgeDeckY;
+
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(630, bridgeDeckY, 190, 10);
+      ctx.fillRect(655, bridgeDeckY + 10, 12, 45);
+      ctx.fillRect(795, bridgeDeckY + 10, 12, 45);
+
+      // Warning Line
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = isFlooded ? '#ef4444' : 'rgba(239, 68, 68, 0.4)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(620, bridgeDeckY);
+      ctx.lineTo(840, bridgeDeckY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const badgeX = 725;
+      const badgeY = bridgeDeckY - 22;
+      ctx.fillStyle = isFlooded ? '#ef4444' : '#f8fafc';
+      ctx.beginPath();
+      ctx.roundRect(badgeX - 60, badgeY - 12, 120, 24, 6);
+      ctx.fill();
+      ctx.strokeStyle = isFlooded ? '#ffffff' : '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = isFlooded ? '#ffffff' : '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(isFlooded ? "CRITICAL FLOOD!" : "Bridge Flood Stage", badgeX, badgeY);
+
+      // 6. Raindrops
+      for (let i = 0; i < drops.length; i++) {
+        const d = drops[i];
+        const pos = d.position;
+        const rad = d.circleRadius || 5.5;
+
+        ctx.save();
+        if (d.fate === 'infiltrated') {
+          ctx.fillStyle = `rgba(56, 189, 248, ${d.alpha * 0.6})`;
+        } else if (d.fate === 'runoff') {
+          ctx.fillStyle = '#ea580c';
+        } else {
+          ctx.fillStyle = '#0284c7';
+        }
+
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.beginPath();
+        ctx.arc(pos.x - rad * 0.35, pos.y - rad * 0.35, rad * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 7. Surface Tag
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(
+        `${pImpervious > 0.5 ? "🏢" : "🌿"} ${coverLabel(Math.round(pImpervious * 100))}`,
+        180,
+        getHillHeight(180) - 20
+      );
+
+      ctx.restore();
+    }
+
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Algae Patrol</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .best {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .control-label span:last-child { color: var(--on-surface-variant); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    input[type="range"]:disabled { cursor: not-allowed; opacity: 0.5; }
+
+    .button-group { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    button.btn {
+      background: var(--surface-dim);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, opacity 0.2s;
+    }
+    button.btn:hover { background: #e2e8f0; }
+    button.btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.btn.primary:hover { background: #0369a1; }
+    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .hint { flex: 1; min-width: 240px; font-size: 0.8rem; color: var(--on-surface-variant); line-height: 1.4; }
+    canvas:focus { outline: none; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">Algae Patrol</div>
+      <div class="best" id="bestVal"></div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Summer</span>
+        <span class="hud-value" id="hudSummer">1 / 3</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Storm Forecast</span>
+        <span class="hud-value" id="hudStorm">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Lake Phosphorus</span>
+        <span class="hud-value" id="hudTP">25 µg/L</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Score</span>
+        <span class="hud-value" id="hudScore">0</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas" tabindex="0"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="hint">Click or tap to walk (you take the boat on the lake) · click cattle in the stream, the farmer's tractor, eroded banks, fence posts, the treatment plant, the alum shed or the beach sign to act · WASD / arrows + Space also work</div>
+      <div class="button-group">
+        <button id="goBtn" class="btn primary">Start Summer 1</button>
+        <button id="newBtn" class="btn">New Game</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ==========================================
+    // PHOSPHORUS FROM THE WATERSHED (kg per day)
+    // ==========================================
+    // Storm runoff by the SCS curve number method; load = event mean concentration x runoff
+    // volume (0.01 x EMC[mg/L] x Q[mm] x area[ha] = kg) plus a small dry-weather load.
+    const scsRunoff = (P, cn) => { const S = 25400 / cn - 254, Ia = 0.2 * S; return P > Ia ? (P - Ia) ** 2 / (P + 0.8 * S) : 0; };
+    const FIELD = { ha: 1000, cn: 78, emc: 0.5, base: 0.1 };
+    const PASTURE = { ha: 2000, cn: 69, emc: 0.45, base: 0.2 };
+    const TOWN = { ha: 600, cn: 88, emc: 0.3, base: 0.1 };
+    const FRESH_FERT_X = 3;            // fertilizer spread in the last 3 days washes off ~3x
+    const BUFFER_KEEP = 0.55;          // a streamside buffer strip keeps ~45% of field P out
+    const COW_DIRECT = 0.5;            // kg/day a cow standing in the stream adds directly
+    const PLANT_LOW = 0.5, PLANT_HIGH = 3.5;   // treatment plant with / without chemical P removal
+    const TANK_DAYS = 16;              // the chemical dosing tank lasts about this long
+    const ALUM_KEEP = 0.6, ALUM_PER_SUMMER = 3;
+
+    // The lake: phosphorus mass balance, algae responding to phosphorus and warmth
+    const LAKE_V = 6e6, FLUSH = 1 / 150, SETTLE = 0.01, INTERNAL = 0.08, BLOOM_TP = 40;
+    const DAYS = 90, SECONDS_PER_DAY = 1.3, SUMMERS = 3;
+    const WARMER = [0, 1, 2];          // each summer a little hotter...
+    const STORMIER = [0.11, 0.14, 0.17];   // ...and stormier
+    const waterTemp = (d, s) => 17 + 9 * Math.sin(Math.PI * (d + 5) / 100) + WARMER[s];
+
+    // ==========================================
+    // MAP
+    // ==========================================
+    const FIELDS = [{ x: 30, y: 30, w: 205, h: 150 }, { x: 30, y: 200, w: 205, h: 150 }, { x: 265, y: 30, w: 185, h: 150 }];
+    const BUFFERS = [{ x: 236, y: 95, f: 0 }, { x: 236, y: 280, f: 1 }, { x: 264, y: 140, f: 2 }];
+    const PASTURE_R = { x: 520, y: 25, w: 450, h: 205 };
+    const STREAM_X = 740;                                  // pasture stream crossing
+    const FENCES = [{ x: 722, y: 128, side: -1 }, { x: 758, y: 128, side: 1 }];
+    const LAKE = { x: 770, y: 430, rx: 200, ry: 145 };
+    const PLANT = { x: 380, y: 545 };
+    const SHED = { x: 548, y: 470 };
+    const SIGN = { x: 952, y: 590 };
+    const BUOYS = [{ x: 700, y: 395 }, { x: 860, y: 470 }];
+    const STREAMS = {
+      crops:   [[250, 20], [250, 360], [330, 385], [450, 400], [575, 420]],
+      pasture: [[740, 20], [740, 230], [760, 288]],
+      town:    [[410, 545], [500, 548], [610, 522]],
+    };
+    const inLake = (x, y) => ((x - LAKE.x) / LAKE.rx) ** 2 + ((y - LAKE.y) / LAKE.ry) ** 2 < 1;
+
+    // ==========================================
+    // GAME STATE
+    // ==========================================
+    let G, S;       // G: whole game (things you built persist), S: current summer
+    function newGame() {
+      G = { summer: 0, total: 0, results: [], phase: 'brief', buffers: [false, false, false], fences: [false, false] };
+      setupSummer();
+      syncButtons(); updateHUD();
+      document.getElementById('bestVal').textContent = bestText();
+    }
+    function setupSummer() {
+      const s = G.summer;
+      // storm calendar: exponential storm depths, known 3 days ahead
+      const storms = [];
+      for (let d = 0; d < DAYS; d++) storms.push(Math.random() < STORMIER[s] ? 8 - 16 * Math.log(1 - Math.random()) : 0);
+      const cows = [];
+      for (let i = 0; i < 9; i++) cows.push({ x: 560 + Math.random() * 380, y: 50 + Math.random() * 160, tx: null, ty: null, inStream: false, wait: Math.random() * 6 });
+      S = {
+        day: 0, dayT: 0, storms, rain: 0, M: G.results.length ? G.lastM : 150, B: 0,
+        tank: 1, alumLeft: ALUM_PER_SUMMER, beachOpen: true,
+        fert: [], nextFert: 4 + Math.random() * 4,          // fertilizer applications {field, day}
+        tractor: null,                                        // { field, applyDay, x, y }
+        cows, bloomDays: 0, points: 0, sick: 0, needless: 0, goodDays: 0, safeClosed: 0,
+        bySource: { crops: 0, pasture: 0, cattle: 0, town: 0, plant: 0, lake: 0 },
+        player: { x: 470, y: 300, carrying: false, target: null, act: null, face: 1 },
+        pulses: [], fx: [],
+      };
+    }
+    const tp = () => S.M / LAKE_V * 1e6;
+
+    // ==========================================
+    // ONE DAY OF THE SUMMER
+    // ==========================================
+    function stepDay() {
+      const d = S.day, P = S.storms[d];
+      S.rain = P;
+      const loads = { crops: 0, pasture: 0, cattle: 0, town: 0, plant: 0, lake: 0 };
+      FIELDS.forEach((f, i) => {
+        let L = 0.01 * FIELD.emc * scsRunoff(P, FIELD.cn) * FIELD.ha + FIELD.base;
+        if (S.fert.some((a) => a.field === i && d - a.day >= 0 && d - a.day < 3)) L *= FRESH_FERT_X;
+        if (G.buffers[i]) L *= BUFFER_KEEP;
+        loads.crops += L;
+        if (P > 8) S.pulses.push({ src: 'crops', s: 0, amt: Math.min(1, L / 15) });
+      });
+      const cowsIn = S.cows.filter((c) => c.inStream).length;
+      loads.pasture = (0.01 * PASTURE.emc * scsRunoff(P, PASTURE.cn) * PASTURE.ha + PASTURE.base) * (cowsIn ? 1.5 : 1);
+      loads.cattle = cowsIn * COW_DIRECT;
+      loads.town = 0.01 * TOWN.emc * scsRunoff(P, TOWN.cn) * TOWN.ha + TOWN.base;
+      loads.plant = S.tank > 0 ? PLANT_LOW : PLANT_HIGH;
+      const T = waterTemp(d, G.summer);
+      loads.lake = Math.max(0, T - 18) * INTERNAL;
+      if (P > 8) { S.pulses.push({ src: 'pasture', s: 0, amt: Math.min(1, (loads.pasture + loads.cattle) / 15) }); S.pulses.push({ src: 'town', s: 0, amt: Math.min(1, loads.town / 10) }); }
+      let total = 0;
+      for (const [k, v] of Object.entries(loads)) { S.bySource[k] += v; total += v; }
+      S.M += total - (FLUSH + SETTLE) * S.M;
+      const target = Math.max(0, Math.min(1, (tp() - BLOOM_TP) / 40)) * Math.max(0, Math.min(1, (T - 18) / 6));
+      S.B += (target - S.B) / 5;
+      const bloom = S.B > 0.3;
+      if (bloom) S.bloomDays++;
+      // The beach: open and clear is a good day; open during a bloom makes swimmers sick
+      let pts = 0;
+      if (S.beachOpen && !bloom) { pts = 3; S.goodDays++; }
+      else if (S.beachOpen && bloom) { pts = -6; S.sick++; S.fx.push({ kind: 'sick', t: 0 }); }
+      else if (!S.beachOpen && bloom) { pts = 1; S.safeClosed++; }
+      else S.needless++;
+      S.points += pts;
+      S.tank = Math.max(0, S.tank - 1 / TANK_DAYS);
+      // Farmer: plans to fertilize a field every couple of weeks; spreads 2 days after showing up
+      if (!S.tractor && d >= S.nextFert) {
+        const f = Math.floor(Math.random() * 3), F = FIELDS[f];
+        S.tractor = { field: f, applyDay: d + 2, x: F.x + F.w / 2, y: F.y + F.h / 2 };
+      }
+      if (S.tractor && d >= S.tractor.applyDay) {
+        S.fert.push({ field: S.tractor.field, day: d });
+        S.tractor = null;
+        S.nextFert = d + 9 + Math.random() * 6;
+      }
+      S.day++;
+    }
+
+    function stepCows(dt) {
+      for (const c of S.cows) {
+        if (c.inStream) continue;
+        if (c.tx === null) {
+          c.wait -= dt;
+          if (c.wait > 0) continue;
+          // wander; sometimes head for a drink unless that bank is fenced
+          const side = Math.random() < 0.5 ? -1 : 1;
+          const fenced = G.fences[side < 0 ? 0 : 1];
+          if (Math.random() < 0.18 && !fenced) { c.tx = STREAM_X + side * 4; c.ty = 60 + Math.random() * 150; c.drink = true; }
+          else { c.tx = side < 0 ? 540 + Math.random() * 170 : 775 + Math.random() * 180; c.ty = 45 + Math.random() * 170; c.drink = false; }
+        }
+        const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy);
+        if (d < 3) { c.tx = null; c.wait = 2 + Math.random() * 5; if (c.drink) c.inStream = true; }
+        else { c.x += dx / d * 22 * dt; c.y += dy / d * 22 * dt; }
+      }
+    }
+
+    // ==========================================
+    // INPUT
+    // ==========================================
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'w', 'a', 's', 'd', 'e'].includes(k)) e.preventDefault();
+      keys[k] = true;
+      if ((k === ' ' || k === 'e') && G.phase === 'run') {
+        const o = nearestObject();
+        if (o) startAction(o);
+        else if (S.player.carrying && inLake(S.player.x, S.player.y)) startAction({ kind: 'dose', sx: S.player.x, sy: S.player.y });
+      }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+    function toVirtual(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * V_WIDTH, y: (e.clientY - r.top) / r.height * V_HEIGHT }; }
+    canvas.addEventListener('pointerdown', (e) => {
+      if (G.phase !== 'run') return;
+      canvas.focus();
+      const p = toVirtual(e), P = S.player;
+      const o = objectAt(p.x, p.y);
+      if (o) P.target = { x: o.sx, y: o.sy, obj: o };
+      else if (P.carrying && inLake(p.x, p.y)) P.target = { x: p.x, y: p.y, obj: { kind: 'dose', sx: p.x, sy: p.y } };
+      else P.target = { x: p.x, y: p.y, obj: null };
+      P.act = null;
+    });
+
+    function objects() {
+      const list = [];
+      S.cows.forEach((c, i) => { if (c.inStream) list.push({ kind: 'cow', i, x: c.x, y: c.y, sx: c.x + (c.x < STREAM_X ? -18 : 18), sy: c.y, r: 16 }); });
+      if (S.tractor) list.push({ kind: 'tractor', x: S.tractor.x, y: S.tractor.y, sx: S.tractor.x, sy: S.tractor.y + 22, r: 22 });
+      BUFFERS.forEach((b, i) => { if (!G.buffers[i]) list.push({ kind: 'buffer', i, x: b.x, y: b.y, sx: b.x + (b.x < 250 ? -16 : 16), sy: b.y, r: 16 }); });
+      FENCES.forEach((f, i) => { if (!G.fences[i]) list.push({ kind: 'fence', i, x: f.x, y: f.y, sx: f.x + f.side * 18, sy: f.y, r: 16 }); });
+      list.push({ kind: 'plant', x: PLANT.x, y: PLANT.y, sx: PLANT.x, sy: PLANT.y - 34, r: 32 });
+      list.push({ kind: 'shed', x: SHED.x, y: SHED.y, sx: SHED.x - 4, sy: SHED.y + 26, r: 22 });
+      list.push({ kind: 'sign', x: SIGN.x, y: SIGN.y, sx: SIGN.x - 22, sy: SIGN.y, r: 18 });
+      return list;
+    }
+    function usable(o) {
+      const P = S.player;
+      if (o.kind === 'shed') return !P.carrying && S.alumLeft > 0;
+      if (o.kind === 'plant') return S.tank < 0.95;
+      if (o.kind === 'tractor') return !!S.tractor && !S.tractor.asked;
+      if (o.kind === 'dose') return P.carrying;
+      return true;
+    }
+    function objectAt(x, y) {
+      let best = null, bd = Infinity;
+      for (const o of objects()) { const d = Math.hypot(x - o.x, y - o.y); if (d < o.r + 6 && d < bd) { best = o; bd = d; } }
+      return best;
+    }
+    function nearestObject() {
+      const P = S.player;
+      let best = null, bd = 46;
+      for (const o of objects()) { if (!usable(o)) continue; const d = Math.hypot(P.x - o.sx, P.y - o.sy); if (d < bd) { best = o; bd = d; } }
+      return best;
+    }
+    const ACTION_S = { cow: 0.6, tractor: 0.8, buffer: 2.0, fence: 2.0, plant: 0.8, shed: 0.4, dose: 1.2, sign: 0.5 };
+    function startAction(o) { if (!usable(o)) return; S.player.act = { obj: o, t: 0, dur: ACTION_S[o.kind] }; S.player.target = null; }
+    function finishAction(o) {
+      const P = S.player;
+      if (o.kind === 'cow') { const c = S.cows[o.i]; c.inStream = false; c.tx = c.x < STREAM_X ? 560 + Math.random() * 120 : 800 + Math.random() * 140; c.ty = 50 + Math.random() * 150; c.drink = false; }
+      else if (o.kind === 'tractor') { S.tractor.applyDay += 4; S.tractor.asked = true; S.fx.push({ kind: 'text', x: S.tractor.x, y: S.tractor.y - 30, text: 'waiting 4 days', t: 0 }); }
+      else if (o.kind === 'buffer') G.buffers[o.i] = true;
+      else if (o.kind === 'fence') G.fences[o.i] = true;
+      else if (o.kind === 'plant') S.tank = 1;
+      else if (o.kind === 'shed') { P.carrying = true; S.alumLeft--; }
+      else if (o.kind === 'dose') { P.carrying = false; S.M *= ALUM_KEEP; S.fx.push({ kind: 'alum', x: o.sx, y: o.sy, t: 0 }); }
+      else if (o.kind === 'sign') S.beachOpen = !S.beachOpen;
+      updateHUD();
+    }
+
+    // ==========================================
+    // MAIN UPDATE
+    // ==========================================
+    function stepSummer(dt) {
+      S.dayT += dt;
+      while (S.dayT >= SECONDS_PER_DAY && S.day < DAYS) { S.dayT -= SECONDS_PER_DAY; stepDay(); }
+      stepCows(dt);
+      const P = S.player;
+      let vx = 0, vy = 0;
+      if (keys['arrowleft'] || keys['a']) vx -= 1;
+      if (keys['arrowright'] || keys['d']) vx += 1;
+      if (keys['arrowup'] || keys['w']) vy -= 1;
+      if (keys['arrowdown'] || keys['s']) vy += 1;
+      if (vx || vy) { P.target = null; P.act = null; }
+      else if (P.target) {
+        const dx = P.target.x - P.x, dy = P.target.y - P.y, d = Math.hypot(dx, dy);
+        if (d < 4) { if (P.target.obj) startAction(P.target.obj); P.target = null; }
+        else { vx = dx / d; vy = dy / d; }
+      }
+      const boat = inLake(P.x, P.y);
+      const speed = (boat ? 230 : 190) * (P.carrying ? 0.85 : 1);
+      const n = Math.hypot(vx, vy) || 1;
+      if (vx || vy) { P.x += vx / n * speed * dt; P.y += vy / n * speed * dt; if (vx) P.face = Math.sign(vx); }
+      P.x = Math.max(10, Math.min(V_WIDTH - 10, P.x));
+      P.y = Math.max(10, Math.min(V_HEIGHT - 10, P.y));
+      if (P.act) {
+        if (Math.hypot(P.x - P.act.obj.sx, P.y - P.act.obj.sy) > 50) P.act = null;
+        else { P.act.t += dt; if (P.act.t >= P.act.dur) { const o = P.act.obj; P.act = null; finishAction(o); } }
+      }
+      for (const p of S.pulses) p.s += dt * 0.45;
+      S.pulses = S.pulses.filter((p) => p.s < 1);
+      for (const f of S.fx) f.t += dt;
+      S.fx = S.fx.filter((f) => f.t < 1.6);
+      if (S.day >= DAYS) endSummer();
+    }
+
+    function endSummer() {
+      const max = 3 * DAYS;
+      const frac = Math.max(0, S.points) / max;
+      const stars = frac >= 0.8 ? 3 : frac >= 0.6 ? 2 : frac >= 0.4 ? 1 : 0;
+      G.results.push({ points: S.points, stars, bloomDays: S.bloomDays, sick: S.sick, good: S.goodDays, needless: S.needless, bySource: { ...S.bySource } });
+      G.total += Math.max(0, S.points);
+      G.lastM = S.M;
+      G.phase = G.summer >= SUMMERS - 1 ? 'over' : 'result';
+      if (G.phase === 'over') {
+        try {
+          const prev = JSON.parse(localStorage.getItem('algae-patrol-best') || 'null');
+          if (!prev || G.total > prev) localStorage.setItem('algae-patrol-best', JSON.stringify(G.total));
+        } catch (e) { /* storage unavailable */ }
+        document.getElementById('bestVal').textContent = bestText();
+      }
+      syncButtons(); updateHUD();
+    }
+    function bestText() {
+      try { const b = JSON.parse(localStorage.getItem('algae-patrol-best') || 'null'); if (b) return `Best: ${b} pts`; } catch (e) { /* ignore */ }
+      return '';
+    }
+
+    const goBtn = document.getElementById('goBtn');
+    function syncButtons() {
+      goBtn.disabled = G.phase === 'run';
+      goBtn.textContent = G.phase === 'brief' ? `Start Summer ${G.summer + 1}` : G.phase === 'run' ? `Summer ${G.summer + 1}…` : G.phase === 'result' ? 'Next Summer' : 'Play Again';
+    }
+    goBtn.addEventListener('click', () => {
+      if (G.phase === 'brief') { G.phase = 'run'; canvas.focus(); }
+      else if (G.phase === 'result') { G.summer++; setupSummer(); G.phase = 'run'; canvas.focus(); }
+      else if (G.phase === 'over') { newGame(); return; }
+      syncButtons(); updateHUD();
+    });
+    document.getElementById('newBtn').addEventListener('click', newGame);
+
+    function stormAhead() {
+      if (S.rain > 8 && G.phase === 'run') return { txt: 'RAINING NOW', col: 'var(--error)' };
+      for (let k = 1; k <= 3; k++) {
+        const P = S.storms[S.day + k - 1 + (S.dayT > 0 ? 1 : 0)];
+        if (P > 8) return { txt: `in ${k} day${k > 1 ? 's' : ''} · ${P > 30 ? 'heavy' : 'moderate'}`, col: P > 30 ? 'var(--error)' : 'var(--chart-3)' };
+      }
+      return { txt: 'clear 3 days', col: 'var(--success)' };
+    }
+    function updateHUD() {
+      document.getElementById('hudSummer').textContent = G.phase === 'run' ? `${G.summer + 1} / ${SUMMERS} · day ${S.day}` : `${G.summer + 1} / ${SUMMERS}`;
+      const st = stormAhead(), sEl = document.getElementById('hudStorm');
+      sEl.textContent = st.txt; sEl.style.color = st.col;
+      const v = tp(), t = document.getElementById('hudTP');
+      t.textContent = `${Math.round(v)} µg/L`;
+      t.style.color = v > 60 ? 'var(--error)' : v > BLOOM_TP ? 'var(--chart-3)' : 'var(--chart-1)';
+      const sc = document.getElementById('hudScore');
+      sc.textContent = `${S.points}`;
+      sc.style.color = S.points < 0 ? 'var(--error)' : 'var(--on-surface)';
+    }
+
+    // ==========================================
+    // DRAWING
+    // ==========================================
+    function roundRectPath(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+    function strokePath(path) { ctx.beginPath(); ctx.moveTo(path[0][0], path[0][1]); for (let i = 1; i < path.length; i++) ctx.lineTo(path[i][0], path[i][1]); ctx.stroke(); }
+    function along(path, s) {
+      const seg = []; let total = 0;
+      for (let i = 1; i < path.length; i++) { const l = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); seg.push(l); total += l; }
+      let d = s * total;
+      for (let i = 0; i < seg.length; i++) { if (d <= seg[i]) { const f = d / seg[i]; return [path[i][0] + (path[i + 1][0] - path[i][0]) * f, path[i][1] + (path[i + 1][1] - path[i][1]) * f]; } d -= seg[i]; }
+      return path[path.length - 1];
+    }
+    const SPECKS = Array.from({ length: 70 }, () => [Math.random(), Math.random()]);
+    const HOUSES = [];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) HOUSES.push({ x: 50 + c * 50 + (r % 2) * 16, y: 420 + r * 48, col: ['#f97316', '#0ea5e9', '#a855f7', '#ef4444', '#eab308'][(r * 5 + c) % 5] });
+
+    let lastTime = null, t = 0;
+    function loop() {
+      const now = performance.now();
+      const dt = lastTime === null ? 0 : Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      t += dt;
+      if (G.phase === 'run') { stepSummer(dt); if (Math.floor(t * 8) !== Math.floor((t - dt) * 8)) updateHUD(); }
+      const running = G.phase === 'run';
+
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      ctx.fillStyle = '#86c06c'; ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // Crop fields; fresh fertilizer shows as speckles
+      FIELDS.forEach((f, i) => {
+        ctx.fillStyle = ['#d6b36a', '#c9a55a', '#dcc07a'][i];
+        roundRectPath(f.x, f.y, f.w, f.h, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(120, 80, 30, 0.3)'; ctx.lineWidth = 2;
+        for (let y = f.y + 8; y < f.y + f.h - 4; y += 9) { ctx.beginPath(); ctx.moveTo(f.x + 6, y); ctx.lineTo(f.x + f.w - 6, y); ctx.stroke(); }
+        const fresh = S.fert.some((a) => a.field === i && S.day - a.day >= 0 && S.day - a.day < 3);
+        if (fresh) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          for (const [u, v] of SPECKS) { ctx.beginPath(); ctx.arc(f.x + 8 + u * (f.w - 16), f.y + 8 + v * (f.h - 16), 1.8, 0, Math.PI * 2); ctx.fill(); }
+        }
+      });
+      // Pasture
+      ctx.fillStyle = '#9ccc65'; roundRectPath(PASTURE_R.x, PASTURE_R.y, PASTURE_R.w, PASTURE_R.h, 10); ctx.fill();
+      // Town and the treatment plant
+      ctx.fillStyle = '#cbd5e1'; roundRectPath(30, 395, 290, 200, 10); ctx.fill();
+      for (const h of HOUSES) { ctx.fillStyle = '#f8fafc'; ctx.fillRect(h.x, h.y, 24, 20); ctx.fillStyle = h.col; ctx.fillRect(h.x - 2, h.y - 5, 28, 7); }
+      ctx.fillStyle = '#94a3b8'; roundRectPath(PLANT.x - 45, PLANT.y - 25, 90, 55, 6); ctx.fill();
+      for (const cx of [PLANT.x - 20, PLANT.x + 18]) {
+        ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.arc(cx, PLANT.y + 2, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = S.tank > 0 ? '#38bdf8' : '#78716c'; ctx.beginPath(); ctx.arc(cx, PLANT.y + 2, 11, 0, Math.PI * 2); ctx.fill();
+      }
+      // dosing tank gauge
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(PLANT.x + 38, PLANT.y - 22, 9, 48);
+      ctx.fillStyle = S.tank > 0.25 ? '#22c55e' : S.tank > 0 ? '#f59e0b' : '#ef4444';
+      ctx.fillRect(PLANT.x + 39, PLANT.y + 25 - 46 * S.tank, 7, 46 * S.tank);
+
+      // Streams, buffer strips, runoff pulses
+      if (G.buffers.some((b) => b)) {
+        BUFFERS.forEach((b, i) => { if (G.buffers[i]) { ctx.fillStyle = '#166534'; roundRectPath(b.x - 9, b.y - 70, 18, 140, 8); ctx.fill(); } });
+      }
+      for (const path of Object.values(STREAMS)) { ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; strokePath(path); }
+      BUFFERS.forEach((b, i) => {
+        if (G.buffers[i]) return;
+        ctx.fillStyle = '#92400e';                        // bare, eroding bank
+        roundRectPath(b.x - 6, b.y - 20, 12, 40, 5); ctx.fill();
+      });
+      for (const p of S.pulses) {
+        const [x, y] = along(STREAMS[p.src], p.s);
+        ctx.fillStyle = `rgba(132, 204, 22, ${0.4 + 0.5 * p.amt})`;
+        ctx.beginPath(); ctx.arc(x, y, 5 + 8 * p.amt, 0, Math.PI * 2); ctx.fill();
+      }
+      // Fences
+      FENCES.forEach((f, i) => {
+        if (G.fences[i]) {
+          ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(f.x, PASTURE_R.y + 8); ctx.lineTo(f.x, PASTURE_R.y + PASTURE_R.h - 8); ctx.stroke();
+          ctx.fillStyle = '#78350f'; for (let y = PASTURE_R.y + 12; y < PASTURE_R.y + PASTURE_R.h; y += 24) ctx.fillRect(f.x - 2.5, y, 5, 8);
+        } else { ctx.fillStyle = '#78350f'; ctx.fillRect(f.x - 3, f.y - 10, 6, 20); ctx.fillStyle = '#d6b36a'; ctx.fillRect(f.x - 7, f.y + 8, 14, 5); }
+      });
+      // Cattle
+      for (const c of S.cows) {
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(c.x, c.y, 10, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1f2937'; ctx.beginPath(); ctx.arc(c.x - 2, c.y - 1, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(c.x + 10, c.y - 2, 3.3, 0, Math.PI * 2); ctx.fill();
+        if (c.inStream) { ctx.strokeStyle = 'rgba(146, 64, 14, 0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(c.x, c.y, 13 + 2 * Math.sin(t * 5), 0, Math.PI * 2); ctx.stroke(); }
+      }
+      // Farmer's tractor
+      if (S.tractor) {
+        const { x, y } = S.tractor;
+        ctx.fillStyle = '#16a34a'; roundRectPath(x - 14, y - 9, 28, 18, 4); ctx.fill();
+        ctx.fillStyle = '#1f2937'; ctx.beginPath(); ctx.arc(x - 9, y + 9, 6, 0, Math.PI * 2); ctx.arc(x + 10, y + 9, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fbbf24'; ctx.fillRect(x + 2, y - 16, 10, 8);
+        if (!S.tractor.asked) { ctx.fillStyle = '#ffffff'; roundRectPath(x + 10, y - 38, 22, 18, 5); ctx.fill(); ctx.fillStyle = '#0f172a'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`${Math.max(0, S.tractor.applyDay - S.day)}d`, x + 21, y - 25); }
+      }
+
+      // Lake: blue to bloom-green
+      const B = S.B, clear = [37, 130, 200], bloomC = [96, 150, 40];
+      const lc = clear.map((v, i) => Math.round(v + (bloomC[i] - v) * Math.min(1, B * 1.2)));
+      ctx.fillStyle = '#e7d7a6'; ctx.beginPath(); ctx.ellipse(LAKE.x, LAKE.y, LAKE.rx + 10, LAKE.ry + 10, 0, 0, Math.PI * 2); ctx.fill();
+      const lg = ctx.createRadialGradient(LAKE.x, LAKE.y, 20, LAKE.x, LAKE.y, LAKE.rx);
+      lg.addColorStop(0, `rgb(${lc.map((v) => Math.max(0, v - 25)).join(',')})`);
+      lg.addColorStop(1, `rgb(${lc.join(',')})`);
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.ellipse(LAKE.x, LAKE.y, LAKE.rx, LAKE.ry, 0, 0, Math.PI * 2); ctx.fill();
+      if (B > 0.15) {
+        ctx.fillStyle = `rgba(132, 204, 22, ${Math.min(0.7, (B - 0.15) * 0.9)})`;
+        for (let i = 0; i < 26; i++) { const a = i * 2.4, r = (i * 37) % 150; ctx.beginPath(); ctx.ellipse(LAKE.x + Math.cos(a) * r * 1.1, LAKE.y + Math.sin(a) * r * 0.75, 18 + (i % 4) * 6, 8 + (i % 3) * 3, a, 0, Math.PI * 2); ctx.fill(); }
+      }
+      // Sensor buoys blink green / amber / red with the bloom risk
+      for (const b of BUOYS) {
+        const risk = Math.max(0, Math.min(1, (tp() - 25) / 40));
+        ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = risk > 0.66 ? '#ef4444' : risk > 0.33 ? '#f59e0b' : '#22c55e';
+        if (Math.sin(t * 4) > -0.3) { ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, Math.PI * 2); ctx.fill(); }
+      }
+      // Beach and sign
+      ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.ellipse(915, 590, 85, 30, 0, 0, Math.PI * 2); ctx.fill();
+      for (const [x, y] of [[880, 585], [910, 598], [940, 578]]) {
+        if (S.beachOpen) { ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(x, y - 10, 10, Math.PI, 0); ctx.fill(); ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 10); ctx.lineTo(x, y + 4); ctx.stroke(); }
+      }
+      ctx.fillStyle = '#78350f'; ctx.fillRect(SIGN.x - 2, SIGN.y - 4, 4, 16);
+      ctx.fillStyle = S.beachOpen ? '#16a34a' : '#dc2626'; roundRectPath(SIGN.x - 16, SIGN.y - 20, 32, 18, 4); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(S.beachOpen ? 'OPEN' : 'SHUT', SIGN.x, SIGN.y - 7);
+      // Alum shed + dock
+      ctx.fillStyle = '#a16207'; ctx.fillRect(SHED.x + 12, SHED.y - 4, 30, 8);
+      ctx.fillStyle = '#e2e8f0'; roundRectPath(SHED.x - 18, SHED.y - 16, 30, 28, 4); ctx.fill();
+      ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.moveTo(SHED.x - 21, SHED.y - 15); ctx.lineTo(SHED.x - 3, SHED.y - 28); ctx.lineTo(SHED.x + 15, SHED.y - 15); ctx.fill();
+      for (let k = 0; k < S.alumLeft; k++) { ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1; roundRectPath(SHED.x - 16 + k * 10, SHED.y + 16, 8, 10, 2); ctx.fill(); ctx.stroke(); }
+
+      // Effects
+      for (const f of S.fx) {
+        if (f.kind === 'alum') { ctx.fillStyle = `rgba(255, 255, 255, ${0.6 * (1 - f.t / 1.6)})`; ctx.beginPath(); ctx.arc(f.x, f.y, 20 + 90 * f.t, 0, Math.PI * 2); ctx.fill(); }
+        else if (f.kind === 'text') { ctx.fillStyle = `rgba(15, 23, 42, ${1 - f.t / 1.6})`; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.text, f.x, f.y - 20 * f.t); }
+        else if (f.kind === 'sick') { ctx.fillStyle = `rgba(220, 38, 38, ${1 - f.t / 1.6})`; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('−6 swimmers sick', 900, 540 - 20 * f.t); }
+      }
+
+      // Highlight nearest usable thing
+      const P = S.player;
+      if (running) {
+        const near = P.target && P.target.obj && P.target.obj.kind !== 'dose' ? P.target.obj : nearestObject();
+        if (near && usable(near)) { ctx.strokeStyle = 'rgba(250, 204, 21, 0.95)'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(near.x, near.y, near.r + 4, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
+      }
+      // The ranger (on foot, or in a boat on the lake)
+      if (inLake(P.x, P.y)) {
+        ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.ellipse(P.x, P.y + 3, 16, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(P.x, P.y + 3, 20 + 3 * Math.sin(t * 4), 10, 0, 0, Math.PI * 2); ctx.stroke();
+      } else { ctx.fillStyle = 'rgba(0, 0, 0, 0.25)'; ctx.beginPath(); ctx.ellipse(P.x, P.y + 10, 10, 4, 0, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#0d9488'; ctx.beginPath(); ctx.arc(P.x, P.y, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#134e4a'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(P.x + P.face * 3, P.y - 3, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#a16207'; ctx.fillRect(P.x - 8, P.y - 11, 16, 3);
+      if (P.carrying) { ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1; roundRectPath(P.x - 6, P.y - 24, 12, 11, 2); ctx.fill(); ctx.stroke(); }
+      if (P.act) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(P.x, P.y, 15, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * P.act.t / P.act.dur); ctx.stroke(); }
+      if (P.target && !P.target.obj) { ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(P.target.x, P.target.y, 6, 0, Math.PI * 2); ctx.stroke(); }
+
+      // Storm
+      if (running && S.rain > 8) {
+        const k = Math.min(1, S.rain / 35);
+        ctx.fillStyle = `rgba(30, 41, 59, ${0.28 * k})`; ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+        ctx.strokeStyle = `rgba(226, 232, 240, ${0.6 * k})`; ctx.lineWidth = 1.2;
+        for (let i = 0; i < 60 + 100 * k; i++) { const x = (i * 113 + t * 260) % 1000, y = (i * 71 + t * 700) % 625; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 13); ctx.stroke(); }
+      }
+      if (G.phase === 'brief') drawBrief();
+      if (G.phase === 'result' || G.phase === 'over') drawResult();
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    function card(w, h) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)'; ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+      const X = (V_WIDTH - w) / 2, Y = (V_HEIGHT - h) / 2;
+      ctx.fillStyle = '#ffffff'; roundRectPath(X, Y, w, h, 18); ctx.fill();
+      return [X, Y];
+    }
+    function drawBrief() {
+      const [X, Y] = card(600, 280);
+      ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a'; ctx.font = 'bold 22px sans-serif';
+      ctx.fillText(`Summer ${G.summer + 1}: keep the lake swimmable`, X + 28, Y + 44);
+      ctx.fillStyle = '#334155'; ctx.font = '15px sans-serif';
+      [
+        'Storms wash phosphorus off the land; too much turns the lake green.',
+        'Chase cattle out of the stream, plant buffers on eroding banks,',
+        'ask the farmer to wait when a storm is coming,',
+        'keep the treatment plant dosed, and dose alum from the boat.',
+        'Shut the beach when the algae bloom — but not when it is clear.',
+      ].forEach((l, i) => ctx.fillText(l, X + 28, Y + 84 + i * 26));
+      ctx.fillStyle = '#0284c7'; ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('Press "Start Summer" when ready.', X + 28, Y + 250);
+    }
+    function drawResult() {
+      const final = G.phase === 'over';
+      const r = G.results[G.results.length - 1];
+      const [X, Y] = card(640, final ? 470 : 410);
+      ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a'; ctx.font = 'bold 22px sans-serif';
+      ctx.fillText(`Summer ${G.summer + 1} is over`, X + 28, Y + 44);
+      ctx.fillStyle = '#f59e0b'; ctx.font = '26px sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText('★'.repeat(r.stars) + '☆'.repeat(3 - r.stars), X + 612, Y + 46);
+      const rows = [['Good beach days', `${r.good}`], ['Bloom days', `${r.bloomDays}`], ['Days swimmers got sick', `${r.sick}`], ['Summer score', `${r.points} / ${3 * DAYS}`]];
+      rows.forEach(([a, b], i) => {
+        const y = Y + 82 + i * 28;
+        ctx.textAlign = 'left'; ctx.fillStyle = '#334155'; ctx.font = 'bold 14px sans-serif'; ctx.fillText(a, X + 28, y);
+        ctx.textAlign = 'right'; ctx.fillStyle = '#0f172a'; ctx.font = 'bold 16px sans-serif'; ctx.fillText(b, X + 612, y);
+      });
+      ctx.textAlign = 'left'; ctx.fillStyle = '#334155'; ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('Where the lake’s phosphorus came from', X + 28, Y + 210);
+      const src = [['Crop fields', 'crops', '#d6b36a'], ['Pasture runoff', 'pasture', '#9ccc65'], ['Cattle in the stream', 'cattle', '#92400e'], ['Town runoff', 'town', '#94a3b8'], ['Treatment plant', 'plant', '#78716c'], ['Warm lake sediments', 'lake', '#0284c7']];
+      const tot = src.reduce((s, [, k]) => s + r.bySource[k], 0) || 1;
+      const max = Math.max(...src.map(([, k]) => r.bySource[k])) || 1;
+      src.forEach(([label, k, col], i) => {
+        const y = Y + 224 + i * 26, v = r.bySource[k];
+        ctx.fillStyle = '#475569'; ctx.font = '13px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(label, X + 28, y + 13);
+        ctx.fillStyle = col; roundRectPath(X + 200, y, Math.max(3, 290 * v / max), 17, 4); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(`${Math.round(v)} kg · ${Math.round(100 * v / tot)}%`, X + 612, y + 13);
+      });
+      if (final) {
+        ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a'; ctx.font = 'bold 17px sans-serif';
+        ctx.fillText(`Three summers: ${G.total} points`, X + 28, Y + 400);
+        ctx.fillStyle = '#334155'; ctx.font = '13px sans-serif';
+        ctx.fillText(G.results.map((q, i) => `Summer ${i + 1}: ${'★'.repeat(q.stars)}${'☆'.repeat(3 - q.stars)} ${q.points}`).join('   ·   '), X + 28, Y + 428);
+      } else {
+        ctx.textAlign = 'left'; ctx.fillStyle = '#64748b'; ctx.font = '13px sans-serif';
+        ctx.fillText('Buffers and fences you built stay. Next summer is hotter and stormier.', X + 28, Y + 390);
+      }
+    }
+
+    newGame();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>

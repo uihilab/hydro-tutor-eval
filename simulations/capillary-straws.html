@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Capillary Straws: Surface Tension & Soil Suction</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --on-surface: #0f172a;
+      --on-surface-variant: #64748b;
+      --primary: #0284c7;
+      --outline: #e2e8f0;
+      --error: #ef4444;
+      --success: #16a34a;
+      --chart-1: #0284c7;
+      --chart-3: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: #0b0f19;
+      font-family: "Google Sans", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .widget-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .editorial-hud {
+      display: flex;
+      background: var(--surface-dim);
+      border-top: 1px solid var(--outline);
+      border-bottom: 1px solid var(--outline);
+      padding: 10px 24px;
+    }
+
+    .hud-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .hud-item:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--outline);
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-value {
+      font-family: "Google Sans Code", monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .controls-panel {
+      padding: 14px 24px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      border-top: 1px solid var(--outline);
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 200px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--surface-dim);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover { background: #e2e8f0; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <div class="widget-title">The Capillary Straws: Surface Tension & Soil Suction</div>
+    </div>
+
+    <div class="editorial-hud">
+      <div class="hud-item">
+        <span class="hud-label">Micro-Tube Max Lift (h)</span>
+        <span class="hud-value" id="hudLift" style="color: var(--chart-1);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Equivalent Soil Type</span>
+        <span class="hud-value" id="hudSoil" style="color: var(--success);">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Capillary Pressure Head</span>
+        <span class="hud-value" id="hudPressure" style="color: var(--chart-3);">—</span>
+      </div>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Pore Matrix Scale (Tube Radii)</span>
+          <span id="poreScaleVal">—</span>
+        </div>
+        <input type="range" id="poreSlider" min="20" max="100" value="50">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Surface Tension (Clean Water vs Soap)</span>
+          <span id="tensionVal">—</span>
+        </div>
+        <input type="range" id="tensionSlider" min="25" max="100" value="100">
+      </div>
+
+      <div class="button-group">
+        <button id="dyeBtn" class="primary">Inject Fluorescent Dye</button>
+        <button id="resetBtn">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 1000;
+    const V_HEIGHT = 625;
+
+    let scaleX = 1, scaleY = 1;
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      scaleX = canvas.width / V_WIDTH;
+      scaleY = canvas.height / V_HEIGHT;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Baseline reservoir water pool level
+    const POOL_Y = 480;
+
+    // ==========================================
+    // PHYSICS (SI units)
+    // Jurin's law: equilibrium rise H = 2 gamma cos(theta) / (rho g r)   (theta = 0 for clean glass)
+    // Rise over time (Lucas-Washburn with gravity): dh/dt = r^2 rho g (H - h) / (8 mu h)
+    // ==========================================
+    const RHO = 1000, G = 9.81, MU = 1.0e-3, GAMMA_WATER = 0.0728;
+
+    let radiusScale = 1.0;     // pore-size slider multiplier
+    let surfaceTension = 1.0;  // fraction of clean water's 72.8 mN/m
+
+    // Representative pore radii (m). Drawn widths are ordered but not to scale.
+    const tubes = [
+      { x: 180, baseR: 1e-6, drawR: 6,  h: 0, label: "Clay Pore" },
+      { x: 380, baseR: 1e-5, drawR: 18, h: 0, label: "Silt Pore" },
+      { x: 600, baseR: 1e-4, drawR: 40, h: 0, label: "Sand Pore" },
+      { x: 820, baseR: 2e-3, drawR: 85, h: 0, label: "Gravel Pore" },
+    ];
+    const radiusOf = (t) => t.baseR * radiusScale;
+    const riseOf = (t) => 2 * GAMMA_WATER * surfaceTension / (RHO * G * radiusOf(t));
+
+    // Height axis is logarithmic: each grid line is 10x the one below (1 mm at the pool)
+    const PX_PER_DECADE = 78;
+    const yOfHeight = (hM) => POOL_Y - Math.max(0, Math.log10(Math.max(hM, 1e-3) / 1e-3)) * PX_PER_DECADE;
+    const TOP_Y = 70;
+
+    // The clock speeds up as it runs (rise times span milliseconds to months):
+    // simulated seconds = 1e-3 * (10^(real seconds / 1.1) - 1), capped at ~3 years
+    let realT = 0, simT = 0;
+    const simTimeAt = (tr) => Math.min(1e8, 1e-3 * (Math.pow(10, tr / 1.1) - 1));
+    function restartRise() {
+      realT = 0; simT = 0;
+      for (const t of tubes) t.h = 0;
+      dyeParticles.length = 0;
+    }
+
+    function fmtLen(m) {
+      if (m >= 1) return `${m.toFixed(m >= 10 ? 0 : 1)} m`;
+      if (m >= 0.01) return `${(m * 100).toFixed(m >= 0.1 ? 0 : 1)} cm`;
+      return `${(m * 1000).toFixed(1)} mm`;
+    }
+    function fmtRadius(m) {
+      return m >= 1e-3 ? `${(m * 1000).toFixed(1)} mm` : m >= 1e-4 ? `${(m * 1000).toFixed(2)} mm` : `${(m * 1e6).toFixed(m < 1e-5 ? 1 : 0)} µm`;
+    }
+    function fmtTime(s) {
+      if (s < 1) return `${(s * 1000).toFixed(0)} ms`;
+      if (s < 120) return `${s.toFixed(1)} s`;
+      if (s < 7200) return `${(s / 60).toFixed(0)} min`;
+      if (s < 172800) return `${(s / 3600).toFixed(1)} h`;
+      if (s < 6e7) return `${(s / 86400).toFixed(0)} days`;
+      return `${(s / 3.15e7).toFixed(1)} years`;
+    }
+
+    const dyeParticles = [];
+    function injectDye() {
+      for (let i = 0; i < 45; i++) addDye(40 + Math.random() * 920, POOL_Y + 10 + Math.random() * 90);
+    }
+    function addDye(x, y) {
+      dyeParticles.push({ x, y, z: null, tube: null, alpha: 1.0 });
+    }
+
+    function updateHUD() {
+      const H = riseOf(tubes[0]);
+      document.getElementById('hudLift').textContent = fmtLen(H);
+      document.getElementById('hudPressure').textContent = `${(-RHO * G * H / 1000).toFixed(1)} kPa`;
+      const soilHUD = document.getElementById('hudSoil');
+      if (radiusScale < 0.8) {
+        soilHUD.textContent = "Finer-Grained Soil";
+        soilHUD.style.color = "#16a34a";
+      } else if (radiusScale <= 1.25) {
+        soilHUD.textContent = "Typical Pore Sizes";
+        soilHUD.style.color = "var(--primary)";
+      } else {
+        soilHUD.textContent = "Coarser-Grained Soil";
+        soilHUD.style.color = "#d97706";
+      }
+    }
+
+    function poreLabel(val) {
+      return val < 40 ? "Finer Pores" : val <= 62 ? "Typical Pores" : "Wider Pores";
+    }
+    function tensionLabel(val) {
+      const labels = ["High Surfactant / Soap", "Polluted Greywater", "Moderate Tension", "Pure Clean Water"];
+      return `${labels[Math.min(3, Math.floor((val - 25) / 20))]} (${(72.8 * val / 100).toFixed(1)} mN/m)`;
+    }
+
+    // Controls: a new soil or liquid starts a fresh rise
+    document.getElementById('poreSlider').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value);
+      radiusScale = val / 50;
+      document.getElementById('poreScaleVal').textContent = poreLabel(val);
+      restartRise();
+      updateHUD();
+    });
+    document.getElementById('tensionSlider').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value);
+      surfaceTension = val / 100;
+      document.getElementById('tensionVal').textContent = tensionLabel(val);
+      restartRise();
+      updateHUD();
+    });
+    document.getElementById('dyeBtn').addEventListener('click', injectDye);
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      radiusScale = 1.0;
+      surfaceTension = 1.0;
+      document.getElementById('poreSlider').value = 50;
+      document.getElementById('tensionSlider').value = 100;
+      document.getElementById('poreScaleVal').textContent = poreLabel(50);
+      document.getElementById('tensionVal').textContent = tensionLabel(100);
+      restartRise();
+      updateHUD();
+    });
+
+    // Click reservoir water to drop dye
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * V_WIDTH;
+      const y = ((e.clientY - rect.top) / rect.height) * V_HEIGHT;
+      if (y >= POOL_Y - 20) {
+        for (let i = 0; i < 20; i++) addDye(x + (Math.random() - 0.5) * 25, Math.max(POOL_Y + 5, y + (Math.random() - 0.5) * 15));
+      }
+    });
+
+    let lastTime = null;
+    function loop() {
+      const now = performance.now();
+      const dt = lastTime === null ? 0 : Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // 1. Advance the (accelerating) clock and let each tube fill
+      realT += dt;
+      const newSimT = simTimeAt(realT);
+      let dts = newSimT - simT;
+      simT = newSimT;
+      const rises = [];
+      for (const t of tubes) {
+        const r = radiusOf(t), H = riseOf(t), a = r * r * RHO * G / (8 * MU);
+        const h0 = t.h;
+        // implicit step of dh/dt = a (H - h) / h:  h1^2 + (a dts - h0) h1 - a H dts = 0
+        const B = a * dts - h0;
+        t.h = Math.min(H, (-B + Math.sqrt(B * B + 4 * a * H * dts)) / 2);
+        rises.push(t.h - h0);
+      }
+
+      // 2. Dye rides with the water: it only moves while water flows up into a tube
+      for (let i = dyeParticles.length - 1; i >= 0; i--) {
+        const p = dyeParticles[i];
+        if (p.tube === null) {
+          tubes.forEach((t, k) => {
+            const w = t.drawR * Math.sqrt(radiusScale);
+            if (p.tube === null && Math.abs(p.x - t.x) < w && rises[k] > 0) { p.tube = k; p.z = 0; }
+          });
+          p.x += (Math.random() - 0.5) * 0.3;     // slow spreading in the still pool
+        } else {
+          const t = tubes[p.tube];
+          p.z = Math.min(t.h, p.z + rises[p.tube]);
+          p.y = Math.min(p.y, yOfHeight(p.z));
+          p.x += (t.x - p.x) * 0.05;
+        }
+        p.alpha -= 0.18 * dt;
+        if (p.alpha <= 0.02) dyeParticles.splice(i, 1);
+      }
+
+      // ==========================================
+      // CANVAS RENDERING
+      // ==========================================
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // Height grid: each line is 10x the one below
+      ctx.lineWidth = 1;
+      for (const [hM, lab] of [[1e-3, '1 mm'], [1e-2, '1 cm'], [1e-1, '10 cm'], [1, '1 m'], [10, '10 m']]) {
+        const y = yOfHeight(hM);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(60, y);
+        ctx.lineTo(V_WIDTH - 60, y);
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(lab, 14, y + 3);
+      }
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px sans-serif';
+      ctx.fillText('height (each line ×10)', 14, TOP_Y - 30);
+      ctx.fillText(`elapsed: ${fmtTime(simT)}`, 14, TOP_Y - 16);
+
+      for (const t of tubes) {
+        const w = t.drawR * Math.sqrt(radiusScale);
+        const leftX = t.x - w, rightX = t.x + w;
+        const bottomY = 560;
+
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.45)';
+        ctx.fillRect(leftX, TOP_Y, w * 2, bottomY - TOP_Y);
+
+        // Water column inside the tube
+        const waterTopY = Math.max(TOP_Y, yOfHeight(t.h));
+        const waterGrad = ctx.createLinearGradient(0, waterTopY, 0, POOL_Y);
+        waterGrad.addColorStop(0, '#38bdf8');
+        waterGrad.addColorStop(1, '#0284c7');
+        ctx.fillStyle = waterGrad;
+        ctx.fillRect(leftX, waterTopY, w * 2, POOL_Y - waterTopY);
+
+        // Concave meniscus (water climbs the glass at the edges)
+        const dip = Math.min(w * 0.6, 14);
+        ctx.beginPath();
+        ctx.moveTo(leftX, waterTopY);
+        ctx.quadraticCurveTo(t.x, waterTopY + dip, rightX, waterTopY);
+        ctx.lineTo(rightX, waterTopY + 4);
+        ctx.lineTo(leftX, waterTopY + 4);
+        ctx.closePath();
+        ctx.fillStyle = '#0284c7';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(leftX, waterTopY);
+        ctx.quadraticCurveTo(t.x, waterTopY + dip, rightX, waterTopY);
+        ctx.strokeStyle = '#0369a1';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Glass walls
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.7)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(leftX, TOP_Y);
+        ctx.lineTo(leftX, bottomY);
+        ctx.moveTo(rightX, TOP_Y);
+        ctx.lineTo(rightX, bottomY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(t.label, t.x, TOP_Y - 18);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px monospace';
+        ctx.fillText(`r = ${fmtRadius(radiusOf(t))}`, t.x, TOP_Y - 4);
+      }
+
+      // Water reservoir
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.65)';
+      ctx.fillRect(40, POOL_Y, V_WIDTH - 80, 120);
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(40, POOL_Y);
+      ctx.lineTo(V_WIDTH - 40, POOL_Y);
+      ctx.stroke();
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(40, POOL_Y, V_WIDTH - 80, 120);
+
+      // Dye
+      for (const p of dyeParticles) {
+        ctx.save();
+        ctx.fillStyle = `rgba(34, 197, 94, ${p.alpha})`;
+        ctx.shadowColor = '#22c55e';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText("JURIN'S LAW:  h = 2γ cosθ / (ρ g r)   ➔   Smaller Pore (r) yields Higher Capillary Rise (h)", 500, POOL_Y + 70);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px sans-serif';
+      ctx.fillText("Click reservoir water to inject fluorescent tracer dye & watch suction wicking", 500, POOL_Y + 95);
+
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    document.getElementById('poreScaleVal').textContent = poreLabel(50);
+    document.getElementById('tensionVal').textContent = tensionLabel(100);
+    updateHUD();
+    loop();
+  </script>
+  <script src="hydrotutor-bridge.js"></script>
+</body>
+</html>
